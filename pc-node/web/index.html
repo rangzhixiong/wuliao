@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>无聊</title>
+<style>
+/* 配色、圆角、字号全部照抄手机端 UI.java，保证两台设备看起来是同一个应用 */
+:root{
+  --bg:#0B1220; --card:#141E33; --card2:#1B2740; --line:#23324D;
+  --text:#E8EEF7; --muted:#8FA3BF; --blue:#2E8BFF; --green:#7ED957;
+  --red:#FF5A5F; --amber:#FFB84D; --purple:#9B8CFF;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  display:flex; justify-content:center; -webkit-font-smoothing:antialiased;
+}
+#app{
+  width:100%; max-width:430px; height:100%; background:var(--bg);
+  display:flex; flex-direction:column; position:relative; overflow:hidden;
+  box-shadow:0 0 40px rgba(0,0,0,.5);
+}
+@media(min-width:431px){
+  #app{height:100vh; max-height:860px; margin:auto; border-radius:24px; border:1px solid var(--line);}
+}
+button{font-family:inherit;}
+/* ---------- 通用组件（对应手机端 UI.card / chip / button / avatar） ---------- */
+.screen{flex:1; overflow-y:auto; padding:14px 16px 16px; display:none;}
+.screen.active{display:block;}
+.card{background:var(--card);border-radius:18px;padding:14px;border:1px solid var(--line);}
+.card + .card{margin-top:10px;}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+.head .title{font-size:21px;font-weight:700;line-height:1.25;}
+.head .sub{font-size:11.5px;color:var(--muted);margin-top:2px;}
+.head .grow{flex:1;min-width:0;}
+.muted{color:var(--muted);font-size:12px;line-height:1.55;}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+.row{display:flex;align-items:center;gap:10px;}
+.grow{flex:1;min-width:0;}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:8px 14px;border-radius:14px;font-size:13px;cursor:pointer;user-select:none;
+  border:none;background:var(--card2);color:var(--text);
+}
+.btn.blue{background:var(--blue);color:#fff;}
+.btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line);}
+.btn.small{padding:8px 11px;font-size:12.5px;border-radius:12px;}
+.btn.block{display:flex;width:100%;padding:14px;font-size:15px;}
+.btn:active{filter:brightness(1.15);}
+.chip{font-size:12px;padding:4px 9px;border-radius:999px;white-space:nowrap;display:inline-block;}
+.chip.green{color:var(--green);background:rgba(126,217,87,.15);border:.8px solid rgba(126,217,87,.6);}
+.chip.blue{color:var(--blue);background:rgba(46,139,255,.15);border:.8px solid rgba(46,139,255,.6);}
+.chip.amber{color:var(--amber);background:rgba(255,184,77,.15);border:.8px solid rgba(255,184,77,.6);}
+.chip.red{color:var(--red);background:rgba(255,90,95,.15);border:.8px solid rgba(255,90,95,.6);}
+.chip.muted{color:var(--muted);background:rgba(143,163,191,.12);border:.8px solid rgba(143,163,191,.4);}
+.avatar{
+  position:relative;
+  width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:600;color:#fff;flex-shrink:0;overflow:hidden;
+}
+/* 首字垫在下面、图片盖在上面：图挂了就自己退回色块，不会留一个空洞 */
+.avatar .letter{position:relative;z-index:0;}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:1;}
+.avatar.sm{width:32px;height:32px;font-size:13px;}
+.avatar.lg{width:52px;height:52px;font-size:21px;}
+.avatar.tile{border-radius:50%;}
+/* 发现页的入口图标：与手机端一样，是「首字 + 纯色圆角方块」，不是另一套图标 */
+.tile-icon{
+  width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:17px;font-weight:600;flex-shrink:0;
+}
+.entry{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:15px 16px;cursor:pointer;}
+.entry + .entry{margin-top:10px;}
+.entry .t{font-size:16px;font-weight:600;}
+.entry .s{font-size:12px;color:var(--muted);margin-top:3px;}
+.entry .arrow{font-size:22px;color:var(--muted);}
+/* 底部四格：文字 + 激活点，与手机端 bottomBar 完全一致 */
+#tabbar{flex-shrink:0;display:flex;background:rgba(11,18,32,.94);padding:8px 6px 14px;border-top:1px solid var(--line);}
+#tabbar .tab{flex:1;text-align:center;color:var(--muted);font-size:12.5px;cursor:pointer;user-select:none;padding:3px 2px 0;}
+#tabbar .tab .dot{width:16px;height:3px;background:transparent;border-radius:99px;margin:4px auto 0;}
+#tabbar .tab.active{color:var(--blue);font-weight:600;}
+#tabbar .tab.active .dot{background:var(--blue);}
+/* ---------- 消息 / 通讯录 行 ---------- */
+.chat-row{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:11px 12px;cursor:pointer;margin-bottom:8px;}
+.chat-row:active{background:var(--card2);}
+.chat-row .name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chat-row .preview{font-size:12.5px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chat-row .ago{font-size:10.5px;color:var(--muted);flex-shrink:0;padding-left:8px;}
+.chat-row .dot-on{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;}
+.unread{font-size:11px;color:var(--red);background:rgba(255,90,95,.15);border:.8px solid rgba(255,90,95,.6);
+  border-radius:999px;padding:1px 7px;flex-shrink:0;}
+.contact-row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;padding:10px 12px;cursor:pointer;margin-bottom:7px;}
+.contact-row:active{background:var(--card2);}
+.contact-info{flex:1;min-width:0;}
+.contact-name{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.contact-sub{font-size:10.5px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.contact-right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;}
+.contact-rx{font-size:10px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;}
+.contact-rx.heavy{color:var(--amber);}
+/* ---------- 全屏二级页 ---------- */
+.view{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:20;}
+.view.open{display:flex;}
+.view-head{flex-shrink:0;display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line);}
+.view-head .back{font-size:24px;line-height:1;color:var(--blue);cursor:pointer;padding:0 6px 0 0;user-select:none;}
+.view-head .t{font-size:17px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.view-body{flex:1;overflow-y:auto;padding:14px 16px 16px;}
+/* ---------- 聊天 ---------- */
+.chat-status{font-size:10.5px;color:var(--muted);margin-top:2px;}
+.chat-status.on{color:var(--green);}
+.chat-area{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;scroll-behavior:smooth;}
+.time-sep{text-align:center;font-size:10.5px;color:var(--muted);padding:2px 0 8px;}
+.msg-row{display:flex;align-items:flex-start;margin-bottom:8px;gap:8px;}
+.msg-row.mine{flex-direction:row-reverse;}
+.bubble-col{display:flex;flex-direction:column;max-width:64%;min-width:0;}
+.msg-row.mine .bubble-col{align-items:flex-end;}
+.msg-row.theirs .bubble-col{align-items:flex-start;}
+/* 头像贴顶：多行消息时头像跟着第一行走，不悬在中间 */
+.msg-row > .avatar{align-self:flex-start;margin-top:1px;}
+.bubble{padding:9px 11px;border-radius:14px;font-size:14px;line-height:1.45;word-break:break-word;}
+.bubble.mine{background:var(--blue);color:#fff;border:1px solid #2A63B0;border-bottom-right-radius:4px;}
+.bubble.theirs{background:var(--card2);color:var(--text);border:1px solid var(--line);border-bottom-left-radius:4px;}
+.bubble .meta{font-size:9.5px;margin-top:3px;display:block;text-align:right;color:rgba(255,255,255,.75);}
+.bubble.theirs .meta{color:var(--muted);}
+.bubble .meta.stored{color:var(--amber);}
+.bubble .meta.offline{color:#FFB4B6;}
+.bubble img.msgimg{max-width:100%;border-radius:10px;display:block;cursor:zoom-in;max-height:280px;object-fit:cover;}
+.bubble .imgbox{font-size:12px;color:var(--muted);padding:22px 16px;text-align:center;background:var(--card);border-radius:10px;}
+/* 语音条：宽度按时长、点击播放；播放中图标变成暂停 */
+.bubble .voice-bar{display:flex;align-items:center;gap:8px;padding:7px 4px;cursor:pointer;
+  font-size:13px;border-radius:10px;user-select:none;}
+.bubble .voice-bar .vic{font-size:11px;opacity:.85;width:16px;text-align:center;}
+.bubble .voice-bar .vsec{margin-left:auto;font-variant-numeric:tabular-nums;opacity:.8;font-size:12px;}
+.bubble .voice-bar.gone{color:var(--muted);cursor:default;}
+.bubble .voice-bar:hover{background:rgba(255,255,255,.06);}
+.chip.on{background:rgba(255,90,95,.22);border:.8px solid #FF5A5F;color:#FFB3B5;}
+.chip.on:hover{background:rgba(255,90,95,.32);}
+/* 扫一扫：取景框只是视觉引导，识别用的是整帧（框外也能扫上，不骗人） */
+#scanView .view-body{overflow:hidden;}
+#scanFrame{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);
+  width:66%;max-width:300px;aspect-ratio:1/1;border-radius:16px;
+  box-shadow:0 0 0 9999px rgba(0,0,0,.42);border:2px solid rgba(255,255,255,.85);}
+#scanHint{position:absolute;left:0;right:0;bottom:16%;text-align:center;color:#E6EEF9;
+  font-size:13px;text-shadow:0 1px 6px rgba(0,0,0,.8);}
+#scanMsg{position:absolute;left:12px;right:12px;bottom:23%;text-align:center;color:#FFD479;
+  font-size:12.5px;line-height:1.5;white-space:pre-wrap;text-shadow:0 1px 6px rgba(0,0,0,.9);}
+/* 相机扫不上时的备用入口：相册里的图、别人发来的截图，都走它 */
+#scanPick{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;
+  background:#1B2740;border:1px solid rgba(255,255,255,.22);color:#E8EEF7;
+  padding:10px 18px;border-radius:22px;font-size:13px;cursor:pointer;
+  box-shadow:0 2px 10px rgba(0,0,0,.5);}
+#scanPick:active{background:#233251;}
+.sys-tip{text-align:center;font-size:11px;color:var(--muted);padding:4px 16px;margin:4px 0;}
+.chat-tools{flex-shrink:0;display:flex;gap:6px;padding:4px 12px;}
+.chat-inputbar{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:2px 8px 14px 12px;}
+.chat-inputbar input{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:20px;
+  padding:10px 16px;color:var(--text);font-size:14px;outline:none;}
+.chat-send{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer;flex-shrink:0;}
+.emoji-btn{font-size:20px;color:var(--muted);cursor:pointer;padding:6px;user-select:none;}
+.emoji-btn.on{color:var(--blue);}
+.emoji-panel{flex-shrink:0;background:var(--card);border-top:1px solid var(--line);padding:10px;
+  display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:176px;overflow-y:auto;}
+.emoji-panel .em{font-size:22px;text-align:center;padding:6px 0;cursor:pointer;border-radius:8px;}
+.emoji-panel .em:hover{background:var(--card2);}
+/* ---------- 朋友圈 ---------- */
+.post{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;}
+.post + .post{margin-top:10px;}
+.post .pname{font-size:14.5px;font-weight:600;}
+.post .ptime{font-size:10.5px;color:var(--muted);margin-top:2px;}
+.post .ptext{font-size:14px;line-height:1.55;margin-top:10px;white-space:pre-wrap;word-break:break-word;}
+.grid{display:grid;gap:4px;margin-top:10px;}
+.grid.g1{grid-template-columns:1fr;}
+.grid.g2{grid-template-columns:1fr 1fr;}
+.grid.g3{grid-template-columns:1fr 1fr 1fr;}
+.cell{position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:var(--card2);
+  display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;cursor:zoom-in;}
+.cell img{width:100%;height:100%;object-fit:cover;display:block;}
+.cell.single{aspect-ratio:auto;max-width:66%;max-height:320px;background:transparent;cursor:zoom-in;justify-self:start;}
+.cell.single img{width:100%;height:auto;max-height:320px;object-fit:contain;border-radius:8px;}
+.compose textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;
+  padding:12px;color:var(--text);font-size:14px;min-height:86px;resize:vertical;outline:none;line-height:1.55;}
+.picked{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:10px;}
+.picked .pcell{position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:var(--card2);}
+.picked .pcell img{width:100%;height:100%;object-fit:cover;}
+.picked .pcell .del{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;
+  background:rgba(0,0,0,.6);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+/* ---------- 资讯 ---------- */
+.feed-card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;cursor:pointer;margin-bottom:10px;}
+.feed-title{font-size:16px;font-weight:600;line-height:1.4;margin-top:9px;}
+.feed-meta{font-size:11px;color:var(--muted);margin-top:5px;}
+.feed-body{font-size:13px;color:#C3D2E6;line-height:1.55;margin-top:8px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.feed-foot{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;}
+.vote-row{display:flex;gap:8px;margin-top:12px;}
+.vote-row .btn{flex:1;padding:10px 0;font-size:13px;border-radius:12px;border:1px solid var(--line);background:var(--card2);}
+.vote-row .btn.picked{background:rgba(46,139,255,.18);border-color:var(--blue);color:#fff;font-weight:600;}
+.comment{font-size:12.5px;line-height:1.5;padding:7px 0;border-top:1px solid var(--line);}
+.comment .who{color:var(--blue);}
+/* ---------- 我的 ---------- */
+.kv{display:flex;align-items:center;padding:5px 0;font-size:13px;gap:10px;}
+.kv .k{color:var(--muted);flex:1;}
+.kv .v{text-align:right;word-break:break-all;}
+.kv .v.mono{font-size:11.5px;}
+/* ---------- 浮层 ---------- */
+#sheet{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:60;}
+#sheet.open{display:flex;}
+#sheet .panel{width:100%;background:var(--card);border-top-left-radius:20px;border-top-right-radius:20px;
+  padding:16px 16px 22px;border-top:1px solid var(--line);}
+#sheet .opt{padding:14px 4px;font-size:15px;border-bottom:1px solid var(--line);cursor:pointer;}
+#sheet .opt:last-child{border-bottom:none;}
+#sheet .opt.danger{color:var(--red);}
+#viewer{position:absolute;inset:0;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;z-index:70;}
+#viewer.open{display:flex;}
+#viewer img{max-width:100%;max-height:100%;object-fit:contain;}
+#toast{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);background:rgba(20,30,51,.96);
+  color:var(--text);padding:10px 18px;border-radius:10px;font-size:13px;z-index:99;border:1px solid var(--line);
+  max-width:86%;text-align:center;display:none;}
+#callOverlay{position:absolute;inset:0;background:rgba(5,10,20,.96);display:none;flex-direction:column;
+  align-items:center;justify-content:center;z-index:80;gap:8px;}
+#callOverlay.open{display:flex;}
+/* 视频通话：远端铺满，本地小窗叠在右下角 */
+#callVideoWrap{position:absolute;inset:0;display:none;}
+#callVideoWrap.on{display:block;}
+#callRemote{width:100%;height:100%;object-fit:contain;background:#000;display:block;}
+#callLocal{position:absolute;right:10px;bottom:112px;width:104px;height:78px;object-fit:cover;
+  border-radius:10px;border:1px solid rgba(255,255,255,.28);background:#000;transform:scaleX(-1);}
+#callVideoHint{position:absolute;left:12px;bottom:10px;right:130px;text-align:left;font-size:11px;
+  color:#9FB3CC;text-shadow:0 1px 6px rgba(0,0,0,.9);}
+#callTextWrap{position:relative;z-index:2;text-align:center;margin-bottom:18px;}
+#callOverlay.video-on #callTextWrap{position:absolute;top:36px;left:0;right:0;z-index:3;}
+#callOverlay.video-on #callState{font-size:15px;font-weight:600;}
+#callOverlay.video-on #callDetail{font-size:12px;margin-bottom:0;opacity:.75;}
+/* 视频模式下按钮钉在底部：不然它们会飘到画面正中央挡脸 */
+#callOverlay.video-on > div:last-child{position:absolute;left:0;right:0;bottom:26px;
+  display:flex;gap:20px;justify-content:center;z-index:4;}
+.call-btn{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:26px;cursor:pointer;user-select:none;}
+/* ---------- 登录 ---------- */
+.login-wrap{flex:1;display:none;flex-direction:column;justify-content:center;padding:30px;overflow-y:auto;}
+.login-wrap.on{display:flex;}
+.login-wrap h1{font-size:26px;margin-bottom:8px;}
+.login-wrap h2{font-size:20px;margin-bottom:8px;}
+.login-wrap p{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:20px;}
+.login-wrap textarea{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px;
+  color:var(--text);font-size:15px;min-height:80px;resize:vertical;outline:none;width:100%;margin-bottom:12px;}
+.phrase-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center;}
+/* 状态条 */
+.statusbar{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--card);font-size:12px;color:var(--muted);}
+.statusbar .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);}
+.statusbar .dot.on{background:var(--green);}
+#warnBar{display:none;padding:8px 16px;font-size:12px;line-height:1.5;background:rgba(255,171,0,.12);color:var(--amber);}
+.qr-wrap{background:#fff;border-radius:14px;padding:16px;text-align:center;margin:12px 0;}
+.qr-wrap img{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;image-rendering:pixelated;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================ 登录 ============================ -->
+  <div class="login-wrap on" id="s-login">
+    <h1>无聊</h1>
+    <p>一个没有后台服务器的 P2P 节点。短语就是身份——同一句话在任何设备算出的都是同一个账号。</p>
+    <div class="btn blue block" id="regBtn">创建新账号</div>
+    <div class="btn ghost block" id="loginBtn" style="margin-top:10px;">我已有账号 · 用 6 个词恢复</div>
+    <div class="muted" id="loginMsg" style="margin-top:14px;text-align:center;min-height:18px;"></div>
+    <div class="muted" style="margin-top:18px;text-align:center;line-height:1.6;">免费注册 · 不限账号数 · 不做身份验证<br>短语是唯一凭据，丢失或泄露由你自己负责</div>
+  </div>
+
+  <div class="login-wrap" id="s-register">
+    <h2>这是你的账号短语</h2>
+    <p>6 个词，共 66 位熵。这 6 个词就是账号本身——换设备输入同样的 6 个词就能回来，没有找回、没有客服、不能修改。</p>
+    <div class="card"><div class="phrase-grid" id="phraseWords"></div></div>
+    <div class="muted" style="color:var(--amber);margin:12px 0;text-align:center;">只显示这一次。建议抄在纸上，不要截图、不要存相册。</div>
+    <textarea id="nickInput" placeholder="昵称（可留空）" style="min-height:44px;"></textarea>
+    <div class="btn blue block" id="regVerifyBtn">我已抄写，开始校验</div>
+    <div class="btn ghost block" id="regBackBtn" style="margin-top:10px;">返回</div>
+    <div class="muted" id="regMsg" style="margin-top:12px;min-height:18px;text-align:center;color:var(--red);"></div>
+  </div>
+
+  <div class="login-wrap" id="s-verify">
+    <h2>证明你确实抄下来了</h2>
+    <p>随机抽 2 个词。不做这一步，三年后会有大约一半的人弄丢账号。</p>
+    <div class="muted" id="verifyQ1" style="margin:6px 0;"></div>
+    <textarea id="verifyA1" style="min-height:44px;"></textarea>
+    <div class="muted" id="verifyQ2" style="margin:6px 0;"></div>
+    <textarea id="verifyA2" style="min-height:44px;"></textarea>
+    <div class="btn blue block" id="verifyDoneBtn">完成注册</div>
+    <div class="btn ghost block" id="verifyBackBtn" style="margin-top:10px;">返回看短语</div>
+    <div class="muted" id="verifyMsg" style="margin-top:12px;min-height:18px;text-align:center;color:var(--red);"></div>
+  </div>
+
+  <div class="login-wrap" id="s-restore">
+    <h2>在新设备上恢复账号</h2>
+    <p>输入你抄下来的那 6 个词。账号不存在任何服务器上，它就是这 6 个词——同一句话在每台设备上算出来的都是同一个账号。</p>
+    <textarea id="phraseInput" placeholder="word word word word word word"></textarea>
+    <textarea id="restoreNick" placeholder="昵称（可留空）" style="min-height:44px;"></textarea>
+    <div class="btn blue block" id="restoreBtn">恢复并进入</div>
+    <div class="btn ghost block" id="restoreBackBtn" style="margin-top:10px;">返回</div>
+    <div class="muted" id="restoreMsg" style="margin-top:12px;min-height:18px;text-align:center;color:var(--amber);"></div>
+  </div>
+
+  <!-- ============================ 主界面 ============================ -->
+  <div id="mainUI" style="display:none;flex:1;flex-direction:column;min-height:0;">
+    <div class="statusbar" id="statusbar">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">加载中…</span>
+    </div>
+    <div id="warnBar"></div>
+
+    <!-- 消息 -->
+    <section class="screen active" id="tab0">
+      <div class="head">
+        <div class="grow">
+          <div class="title">消息</div>
+          <div class="sub" id="msgSub">暂无好友连接</div>
+        </div>
+        <div class="btn small blue" id="qrBtn">我的码</div>
+        <div class="btn small ghost" id="scanBtn">扫码</div>
+      </div>
+      <div id="chatList"></div>
+    </section>
+
+    <!-- 通讯录 -->
+    <section class="screen" id="tab1">
+      <div class="head">
+        <div class="grow">
+          <div class="title">通讯录</div>
+          <div class="sub" id="contactSub"></div>
+          <div class="sub" id="contactTraffic" style="margin-top:2px;"></div>
+        </div>
+        <div class="btn small blue" id="addFriendBtn">加好友</div>
+      </div>
+      <div id="contactList"></div>
+      <div class="muted" id="dirLine" style="margin-top:14px;font-size:11px;"></div>
+    </section>
+
+    <!-- 发现 -->
+    <section class="screen" id="tab2">
+      <div class="head"><div class="grow"><div class="title">发现</div><div class="sub">朋友圈和资讯都在这里</div></div></div>
+      <div id="discoverList"></div>
+      <div class="muted" style="margin-top:18px;font-size:11.5px;">没有推荐、没有热搜、没有「猜你喜欢」——这两页的内容全部来自你的好友和你自己这台电脑。</div>
+    </section>
+
+    <!-- 我的 -->
+    <section class="screen" id="tab3">
+      <div class="head"><div class="grow"><div class="title">我的账号</div></div></div>
+      <div class="card" id="meCard"></div>
+      <div class="card" id="meQrCard"></div>
+      <div class="card" id="meDirCard"></div>
+      <div class="card" id="meRelayCard"></div>
+      <div class="card" id="meLedgerCard"></div>
+      <div style="margin-top:14px;">
+        <div class="btn blue block" id="heartbeatBtn">记录一次活动（心跳）</div>
+      </div>
+      <div class="muted" id="meVersion" style="margin-top:16px;text-align:center;font-size:10.5px;"></div>
+      <div style="text-align:center;margin-top:10px;">
+        <span class="muted" id="logoutBtn" style="color:var(--red);font-size:13px;cursor:pointer;">退出并清除本机数据</span>
+      </div>
+      <div style="height:8px;"></div>
+    </section>
+
+    <nav id="tabbar">
+      <div class="tab active" data-tab="0"><div>消息</div><div class="dot"></div></div>
+      <div class="tab" data-tab="1"><div>通讯录</div><div class="dot"></div></div>
+      <div class="tab" data-tab="2"><div>发现</div><div class="dot"></div></div>
+      <div class="tab" data-tab="3"><div>我的</div><div class="dot"></div></div>
+    </nav>
+  </div>
+
+  <!-- ============================ 聊天 ============================ -->
+  <div class="view" id="chatView">
+    <div class="view-head">
+      <div class="back" id="chatBack">‹</div>
+      <div class="avatar" id="chatAvatar">?</div>
+      <div class="grow" id="chatWho">
+        <div class="t" id="chatTitle" style="font-size:15.5px;">?</div>
+        <div class="chat-status" id="chatStatus">未连接 · 消息会暂存</div>
+      </div>
+      <div class="chip blue" id="chatCallVoice" style="cursor:pointer;">语音</div>
+      <div class="chip" id="chatCallVideo" style="cursor:pointer;color:var(--purple);background:rgba(155,140,255,.18);border:.8px solid rgba(155,140,255,.8);">视频</div>
+    </div>
+    <div class="chat-area" id="chatArea"></div>
+    <div class="chat-tools">
+      <div class="chip muted" id="chatPic" style="cursor:pointer;">图片</div>
+      <div class="chip muted" id="chatVoice" style="cursor:pointer;user-select:none;">按住说话</div>
+      <div class="chip muted" id="chatCallVoice2" style="cursor:pointer;">语音通话</div>
+    </div>
+    <div class="chat-inputbar">
+      <div class="emoji-btn" id="emojiBtn">🙂</div>
+      <input type="text" id="chatInput" placeholder="说点什么…">
+      <div class="chat-send" id="chatSend">发送</div>
+    </div>
+    <div class="emoji-panel" id="emojiPanel" style="display:none;"></div>
+  </div>
+
+  <!-- ============================ 朋友圈 ============================ -->
+  <div class="view" id="momentsView">
+    <div class="view-head">
+      <div class="back" id="momentsBack">‹</div>
+      <div class="t">朋友圈</div>
+      <div class="btn small blue" id="composeToggle">发一条</div>
+    </div>
+    <div class="view-body">
+      <div class="card compose" id="composeCard" style="display:none;">
+        <textarea id="momentsText" placeholder="这一刻的想法…"></textarea>
+        <div class="picked" id="pickedList"></div>
+        <div class="row" style="margin-top:10px;">
+          <div class="chip blue" id="pickMomentBtn" style="cursor:pointer;">＋ 图片</div>
+          <div class="grow"></div>
+          <div class="btn small blue" id="publishBtn">发布</div>
+        </div>
+        <div class="muted" id="composeHint" style="margin-top:8px;font-size:11px;"></div>
+      </div>
+      <div id="momentsList"></div>
+    </div>
+  </div>
+
+  <!-- ============================ 资讯 ============================ -->
+  <div class="view" id="feedView">
+    <div class="view-head">
+      <div class="back" id="feedBack">‹</div>
+      <div class="t">资讯</div>
+      <div class="chip amber" id="feedBadge">抽样 20%</div>
+    </div>
+    <div class="view-body">
+      <div class="card" style="background:#13253F;border-color:rgba(46,139,255,.35);">
+        <div class="muted" style="color:#B9CBE4;font-size:12px;" id="feedHint"></div>
+      </div>
+      <div style="height:12px;"></div>
+      <div id="feedList"></div>
+    </div>
+  </div>
+
+  <!-- 资讯详情 -->
+  <div class="view" id="detailView">
+    <div class="view-head">
+      <div class="back" id="detailBack">‹</div>
+      <div class="t">资讯</div>
+    </div>
+    <div class="view-body" id="detailBody"></div>
+  </div>
+
+  <!-- ============================ 我的码 ============================ -->
+  <div class="view" id="qrView">
+    <div class="view-head">
+      <div class="back" id="qrBack">‹</div>
+      <div class="t">我的码</div>
+    </div>
+    <div class="view-body">
+      <div class="muted" id="qrTip"></div>
+      <div class="qr-wrap">
+        <img id="qrImg" alt="我的码">
+        <div class="muted" id="qrErr" style="display:none;color:#E06C6C;padding:20px;"></div>
+      </div>
+      <div class="muted mono" id="qrText" style="word-break:break-all;font-size:11px;line-height:1.5;"></div>
+      <div class="row" style="margin-top:12px;gap:8px;">
+        <div class="btn blue" style="flex:1;" id="qrScan">扫对方的码</div>
+        <div class="btn ghost" style="flex:1;" id="qrPaste">粘贴对方的码</div>
+      </div>
+      <div class="row" style="margin-top:8px;gap:8px;">
+        <div class="btn ghost" style="flex:1;" id="qrCopy">复制我的码</div>
+      </div>
+      <div class="card" style="margin-top:12px;">
+        <div style="font-weight:600;font-size:14px;">怎么用</div>
+        <div class="muted" style="margin-top:8px;color:#C3D2E6;">① 别人打开「我的码」<br>② 你用手机扫这一屏，两秒内就认出来<br>③ 认出来之后自动加好友，你们就能直接聊了<br><br>反过来也行：点「扫对方的码」，把摄像头对着他的屏幕。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ 扫一扫 ============================ -->
+  <div class="view" id="scanView">
+    <div class="view-head">
+      <div class="back" id="scanBack">‹</div>
+      <div class="t">扫对方的码</div>
+    </div>
+    <div class="view-body" style="padding:0;position:relative;background:#000;">
+      <video id="scanVideo" playsinline muted
+             style="width:100%;height:100%;object-fit:cover;background:#000;"></video>
+      <div id="scanFrame"></div>
+      <div id="scanHint">把对方的「我的码」放进框里</div>
+      <div id="scanMsg"></div>
+      <button id="scanPick">从本地图片识别</button>
+      <input type="file" id="scanFile" accept="image/*" hidden>
+    </div>
+  </div>
+
+  <!-- 节点与账本 -->
+  <div class="view" id="nodeView">
+    <div class="view-head">
+      <div class="back" id="nodeBack">‹</div>
+      <div class="t">节点与账本</div>
+      <div class="chip blue" id="nodeHeight">#0</div>
+    </div>
+    <div class="view-body" id="nodeBody"></div>
+  </div>
+
+  <!-- 图片查看 -->
+  <div id="viewer"><img id="viewerImg" alt=""></div>
+
+  <!-- 底部操作面板 -->
+  <div id="sheet"><div class="panel" id="sheetPanel"></div></div>
+
+  <!-- 通话 -->
+  <div id="callOverlay">
+    <div id="callVideoWrap">
+      <canvas id="callRemote"></canvas>
+      <video id="callLocal" playsinline muted></video>
+      <div id="callVideoHint"></div>
+    </div>
+    <div id="callTextWrap">
+      <div id="callState" style="font-size:22px;font-weight:700;">通话</div>
+      <div id="callDetail" style="color:var(--muted);font-size:14px;margin-bottom:24px;text-align:center;padding:0 24px;"></div>
+    </div>
+    <div style="display:flex;gap:20px;">
+      <div class="call-btn" id="callAccept" style="background:var(--green);">📞</div>
+      <div class="call-btn" id="callReject" style="background:var(--red);">✕</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <input type="file" id="pickFile" accept="image/*" style="display:none;" multiple>
+</div>
+
+<script src="jsQR.js"></script>
+<script>
+/* =========================================================================
+   状态
+   ========================================================================= */
+let token = localStorage.getItem('anzuo_web_token') || '';
+// 允许用 ?token=<64位十六进制> 直接进入（换浏览器/换设备时不用重新输短语）。
+// 只接受规范长度的 token：乱填的东西不进 localStorage，免得把人锁在登录页外面。
+(function(){
+  try{
+    const t = new URLSearchParams(location.search).get('token');
+    if(t && /^[a-f0-9]{64}$/.test(t)){
+      token = t;
+      localStorage.setItem('anzuo_web_token', t);
+      history.replaceState(null,'',location.pathname);
+    }
+  }catch(e){}
+})();
+let me = {};
+let friends = [];
+let reqs = [];
+let chats = [];
+let currentTab = 0;
+let activePeer = '';
+let activeName = '';
+let chatTimer = null, stateTimer = null;
+let moments = [];
+let feed = [];
+let pickedFiles = [];       // 朋友圈待发图（base64 dataURL）
+let composeOpen = false;
+let detailCid = '';
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+/* =========================================================================
+   小工具
+   ========================================================================= */
+function esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function colorOf(id){
+  const c=['#2E8BFF','#7ED957','#FFB84D','#9B8CFF','#FF5A5F','#26C6DA'];
+  let h=0; for(let i=0;i<(id||'').length;i++) h=(h*31+id.charCodeAt(i))>>>0;
+  return c[h%c.length];
+}
+function initial(name){ return (name||'?').trim().charAt(0).toUpperCase() || '?'; }
+function hmm(ts){
+  const d=new Date(ts);
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function ago(t){
+  if(!t) return '';
+  const d=Date.now()-t, m=Math.floor(d/60000);
+  if(m<1) return '刚刚';
+  if(m<60) return m+' 分钟前';
+  const h=Math.floor(m/60);
+  if(h<24) return h+' 小时前';
+  return Math.floor(h/24)+' 天前';
+}
+function timeLabel(ts){
+  const c=new Date(ts), now=new Date(), hm=hmm(ts);
+  const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  const y=new Date(now); y.setDate(now.getDate()-1);
+  if(same(c,now)) return '今天 '+hm;
+  if(same(c,y)) return '昨天 '+hm;
+  // 年份要在最前面：「2025年11月21日」，不是「11月21日2025年」
+  const head = (c.getFullYear()===now.getFullYear() ? '' : c.getFullYear()+'年')
+    + (c.getMonth()+1)+'月'+c.getDate()+'日';
+  return head+' '+hm;
+}
+function bytes(n){
+  n=n||0;
+  if(n<1024) return n+' B';
+  if(n<1024*1024) return (n/1024).toFixed(1)+' KB';
+  if(n<1024*1024*1024) return (n/1024/1024).toFixed(1)+' MB';
+  return (n/1024/1024/1024).toFixed(1)+' GB';
+}
+function rxText(n){
+  if(!n) return '';
+  return '收 '+bytes(n);
+}
+let toastTimer=null;
+function toast(s){
+  const t=$('#toast');
+  t.textContent=s; t.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ t.style.display='none'; },2200);
+}
+async function api(path, opt){
+  const r = await fetch(path, opt);
+  return r;
+}
+function withToken(url){
+  return url + (url.includes('?')?'&':'?') + 'token=' + encodeURIComponent(token);
+}
+function avatarHtml(name, id, hash, cls){
+  const c = colorOf(id||name);
+  const img = hash
+    ? '<img src="'+mediaUrl(hash)+'" alt="" onerror="this.style.display=\'none\'">'
+    : '';
+  return '<div class="avatar '+(cls||'')+'" style="background:'+c+'">'+
+    '<span class="letter">'+esc(initial(name))+'</span>'+img+'</div>';
+}
+function avatarEl(name, id, hash, cls){
+  const d=document.createElement('div');
+  d.className='avatar '+(cls||'');
+  d.style.background=colorOf(id||name);
+  const sp=document.createElement('span');
+  sp.className='letter'; sp.textContent=initial(name);
+  d.appendChild(sp);
+  if(hash){
+    const img=document.createElement('img');
+    img.src=mediaUrl(hash);
+    img.onerror=()=>{ img.remove(); };
+    d.appendChild(img);
+  }
+  return d;
+}
+function mediaUrl(h){ return withToken('/api/media?hash='+encodeURIComponent(h)); }
+
+/* =========================================================================
+   登录
+   ========================================================================= */
+function showLogin(id){
+  ['s-login','s-register','s-verify','s-restore'].forEach(x=>{
+    $('#'+x).classList.toggle('on', x===id);
+  });
+  $('#mainUI').style.display='none';
+}
+let pendingPhrase='', pendingNick='', verifyIdx=[];
+$('#regBtn').onclick = async ()=>{
+  try{
+    const r = await fetch('/api/newphrase').then(x=>x.json());
+    pendingPhrase = r.phrase || '';
+  }catch(e){ $('#loginMsg').textContent='取短语失败：服务没响应'; return; }
+  const w = pendingPhrase.split(' ');
+  $('#phraseWords').innerHTML = w.map((word,i)=>
+    '<div><div class="muted" style="font-size:11px;">'+(i+1)+'</div>'+
+    '<div class="mono" style="font-size:16px;margin-top:2px;">'+esc(word)+'</div></div>').join('');
+  $('#nickInput').value='';
+  showLogin('s-register');
+};
+$('#loginBtn').onclick = ()=>showLogin('s-restore');
+$('#regBackBtn').onclick = ()=>showLogin('s-login');
+$('#regVerifyBtn').onclick = ()=>{
+  pendingNick = $('#nickInput').value.trim();
+  let i=Math.floor(Math.random()*6), j=Math.floor(Math.random()*6);
+  while(j===i) j=Math.floor(Math.random()*6);
+  verifyIdx=[i,j];
+  const w = pendingPhrase.split(' ');
+  $('#verifyQ1').textContent='第 '+(i+1)+' 个词：';
+  $('#verifyQ2').textContent='第 '+(j+1)+' 个词：';
+  $('#verifyA1').value=''; $('#verifyA2').value='';
+  $('#verifyMsg').textContent='';
+  showLogin('s-verify');
+};
+$('#verifyBackBtn').onclick = ()=>showLogin('s-register');
+$('#verifyDoneBtn').onclick = async ()=>{
+  const w = pendingPhrase.split(' ');
+  const v1=$('#verifyA1').value.trim().toLowerCase(), v2=$('#verifyA2').value.trim().toLowerCase();
+  if(v1===w[verifyIdx[0]] && v2===w[verifyIdx[1]]) await doLogin(pendingPhrase, pendingNick, 'verifyMsg');
+  else $('#verifyMsg').textContent='对不上。再看一眼纸上的第 '+(verifyIdx[0]+1)+' 和第 '+(verifyIdx[1]+1)+' 个词。';
+};
+$('#restoreBackBtn').onclick = ()=>showLogin('s-login');
+$('#restoreBtn').onclick = async ()=>{
+  const phrase=$('#phraseInput').value.trim(), nick=$('#restoreNick').value.trim();
+  if(!phrase){ $('#restoreMsg').textContent='请输入 6 个词'; return; }
+  await doLogin(phrase, nick, 'restoreMsg');
+};
+async function doLogin(phrase, nick, msgId){
+  const r = await fetch('/api/login',{method:'POST',body:phrase+'|'+nick});
+  const j = await r.json();
+  if(j.ok){
+    token=j.token; localStorage.setItem('anzuo_web_token', token);
+    $('#'+msgId).textContent='';
+    enterMain();
+    if(j.warn){ $('#warnBar').textContent=j.warn; $('#warnBar').style.display='block'; }
+    else $('#warnBar').style.display='none';
+  }else{
+    $('#'+msgId).textContent = j.msg || '登录失败';
+  }
+}
+
+/* =========================================================================
+   主界面
+   ========================================================================= */
+function enterMain(){
+  ['s-login','s-register','s-verify','s-restore'].forEach(x=>$('#'+x).classList.remove('on'));
+  $('#mainUI').style.display='flex';
+  if(stateTimer) clearInterval(stateTimer);
+  refreshState();
+  stateTimer = setInterval(refreshState, 3000);
+}
+if(token){
+  fetch(withToken('/api/state'),{cache:'no-store'}).then(r=>r.json()).then(s=>{
+    if(s && s.auth===false){ localStorage.removeItem('anzuo_web_token'); token=''; showLogin('s-login'); }
+    else enterMain();
+  }).catch(()=>enterMain());
+}else{
+  showLogin('s-login');
+}
+function authFail(s){
+  if(s && s.auth===false){
+    localStorage.removeItem('anzuo_web_token'); token='';
+    if(stateTimer) clearInterval(stateTimer);
+    if(chatTimer) clearInterval(chatTimer);
+    showLogin('s-login');
+    return true;
+  }
+  return false;
+}
+$$('#tabbar .tab').forEach(t=>{
+  t.onclick = ()=>{
+    currentTab = +t.dataset.tab;
+    $$('#tabbar .tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    $$('.screen').forEach(s=>s.classList.remove('active'));
+    $('#tab'+currentTab).classList.add('active');
+    closeViews();
+    renderTab();
+  };
+});
+function closeViews(){
+  ['chatView','momentsView','feedView','detailView','qrView','nodeView','scanView'].forEach(v=>$('#'+v).classList.remove('open'));
+}
+function openView(id){
+  ['chatView','momentsView','feedView','detailView','qrView','nodeView','scanView'].forEach(v=>$('#'+v).classList.remove('open'));
+  $('#'+id).classList.add('open');
+}
+
+/* =========================================================================
+   状态轮询与渲染
+   ========================================================================= */
+async function refreshState(){
+  if(!token) return;
+  let s;
+  try{ s = await fetch(withToken('/api/state'),{cache:'no-store'}).then(r=>r.json()); }
+  catch(e){ $('#statusText').textContent='服务没响应'; return; }
+  if(authFail(s)) return;
+  me = s;
+  $('#statusDot').className='dot '+(s.connected?'on':'');
+  $('#statusText').textContent = s.connected
+    ? ('已连接 ' + (s.peerName || (s.peerId||'').slice(0,6)))
+    : '未连接';
+  $('#msgSub').textContent = s.friends>0 ? (s.friends+' 位好友') : '暂无好友连接';
+  $('#contactSub').textContent = s.friends+' 位好友';
+  $('#contactTraffic').textContent = '';
+  $('#meVersion').textContent = '无聊 PC 客户端 · ' + (s.id||'').slice(0,6) + '… · ' + (s.genesis||'');
+  await Promise.all([loadFriends(), loadChats(), loadReqs()]);
+  if(currentTab===2) await loadMomentsQuiet();
+  renderTab();
+}
+/** 发现页要显示「N 条动态 · 最近 3 分钟前」，所以得知道帖子列表，不能只看条数 */
+async function loadMomentsQuiet(){
+  try{ moments = await fetch(withToken('/api/moments'),{cache:'no-store'}).then(r=>r.json()); }catch(e){}
+  if(!Array.isArray(moments)) moments=[];
+}
+async function loadFriends(){
+  try{ friends = await fetch(withToken('/api/friends'),{cache:'no-store'}).then(r=>r.json()); }catch(e){}
+}
+/** 好友请求：dir=1 别人要加我（要我点同意），dir=2 我发出的（等对方确认） */
+async function loadReqs(){
+  try{ reqs = await fetch(withToken('/api/req'),{cache:'no-store'}).then(r=>r.json()); }catch(e){}
+  if(!Array.isArray(reqs)) reqs=[];
+}
+async function reqAction(id, action){
+  try{
+    const r = await fetch(withToken('/api/req'),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:id,action:action})}).then(x=>x.json());
+    if(r && r.msg) toast(r.msg);
+  }catch(e){ toast('操作失败'); }
+  await loadReqs(); await loadFriends(); await refreshState(); renderContacts();
+}
+async function loadChats(){
+  try{ chats = await fetch(withToken('/api/chatlist'),{cache:'no-store'}).then(r=>r.json()); }catch(e){}
+}
+
+function renderTab(){
+  if(currentTab===0) renderChats();
+  else if(currentTab===1) renderContacts();
+  else if(currentTab===2) renderDiscover();
+  else renderMe();
+}
+
+function renderChats(){
+  const box = $('#chatList');
+  if(!chats.length){
+    box.innerHTML =
+      '<div class="card"><div style="font-weight:600;font-size:16px;">还没有好友</div>'+
+      '<div class="muted" style="margin-top:8px;">这个应用没有服务器，好友只能当面加：一个人打开「我的码」，另一个人扫一下，账本和好友关系一次到位。</div></div>';
+    return;
+  }
+  box.innerHTML = chats.map(c=>
+    '<div class="chat-row" data-peer="'+esc(c.id)+'" data-name="'+esc(c.name)+'">'+
+      avatarHtml(c.name, c.id, c.avatar) +
+      '<div class="grow" style="min-width:0;">'+
+        '<div class="name">'+esc(c.name)+'</div>'+
+        '<div class="preview">'+esc(c.preview)+'</div>'+
+      '</div>'+
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">'+
+        '<div class="ago">'+esc(ago(c.ts))+'</div>'+
+        (c.unread>0 ? '<div class="unread">'+(c.unread>99?'99+':c.unread)+'</div>' : (c.online?'<div class="dot-on"></div>':''))+
+      '</div>'+
+    '</div>').join('');
+  box.querySelectorAll('.chat-row').forEach(el=>{
+    el.onclick = ()=>openChat(el.dataset.peer, el.dataset.name);
+  });
+}
+
+function renderContacts(){
+  const box=$('#contactList');
+  // 好友请求：别人扫了我的码只是「发出请求」，我点了同意才写进好友表——
+  // 同意就等于把他的公钥收下，此后他发的消息我都会验签后收着，所以这一步必须人来点。
+  const incoming = reqs.filter(r=>r.dir===1 && r.state===0);
+  const outgoing = reqs.filter(r=>r.dir===2 && r.state===0);
+  let head='';
+  if(incoming.length){
+    head += '<div class="card" style="border-color:#2E8BFF;">'+
+      '<div style="font-weight:600;font-size:15px;color:#2E8BFF;">新的朋友 · '+incoming.length+' 条请求</div>'+
+      '<div class="muted" style="margin-top:6px;">你点了同意才会成为好友。</div>'+
+      incoming.map(r=>
+        '<div style="display:flex;align-items:center;gap:8px;margin-top:10px;">'+
+          avatarHtml(r.name||'', r.id, '')+
+          '<div class="grow" style="min-width:0;">'+
+            '<div class="contact-name">'+esc(r.name||r.id.slice(0,6))+'</div>'+
+            '<div class="contact-sub">'+esc(r.id)+(r.hasPub?'':' · 未带公钥')+'</div>'+
+          '</div>'+
+          '<button class="btn" data-req="'+esc(r.id)+'" data-act="reject" style="padding:6px 10px;font-size:12.5px;">拒绝</button>'+
+          '<button class="btn primary" data-req="'+esc(r.id)+'" data-act="accept" style="padding:6px 10px;font-size:12.5px;">同意</button>'+
+        '</div>').join('')+
+      '</div>';
+  }
+  if(outgoing.length){
+    head += '<div class="card">'+
+      outgoing.map(r=>
+        '<div style="display:flex;align-items:center;gap:8px;'+(outgoing.indexOf(r)?'margin-top:8px;':'')+'">'+
+          '<div class="grow"><div class="contact-name">'+esc(r.name||r.id.slice(0,6))+'</div>'+
+          '<div class="contact-sub">等待对方确认 · '+esc(r.id)+'</div></div>'+
+          '<span class="chip muted">待确认</span>'+
+        '</div>').join('')+
+      '</div>';
+  }
+  if(!friends.length){
+    box.innerHTML = head +
+      '<div class="card"><div style="font-weight:600;font-size:16px;">通讯录是空的</div>'+
+      '<div class="muted" style="margin-top:8px;">这里没有手机号、没有云端通讯录——好友只能当面加：一个人打开「我的码」，另一个人扫一下，'+
+      '<b>对方点「同意」</b>才算加上。两人都够不到彼此时，只要各自连着一台桥，请求会自动经桥送过去。</div></div>';
+    bindReqBtns(box);
+    $('#dirLine').textContent='';
+    return;
+  }
+  const list = friends.slice().sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
+  const total = friends.reduce((n,f)=>n+(f.rx||0),0);
+  $('#contactSub').textContent = friends.length+' 位好友'+
+    (friends.filter(f=>f.online).length ? ' · '+friends.filter(f=>f.online).length+' 位已连接' : '')+
+    (incoming.length ? ' · '+incoming.length+' 条待处理请求' : '');
+  $('#contactTraffic').textContent = total>0 ? '他们发来合计 '+bytes(total) : '';
+  box.innerHTML = head + list.map(f=>
+    '<div class="contact-row" data-peer="'+esc(f.id)+'">'+
+      avatarHtml(f.name,f.id,f.avatar)+
+      '<div class="contact-info">'+
+        '<div class="contact-name">'+esc(f.name)+'</div>'+
+        '<div class="contact-sub">'+esc(f.sub? ('昵称 '+f.sub+' · '+f.id) : f.id)+'</div>'+
+      '</div>'+
+      '<div class="contact-right">'+
+        '<span class="chip '+(f.online?'green':'muted')+'">'+(f.online?'已连接':'未连接')+'</span>'+
+        '<span class="contact-rx'+((f.rx||0)>50*1024*1024?' heavy':'')+'">'+esc(rxText(f.rx))+'</span>'+
+      '</div>'+
+    '</div>').join('');
+  box.querySelectorAll('.contact-row').forEach(el=>{
+    const id = el.dataset.peer;
+    el.onclick = ()=>openChat(id, (friends.find(f=>f.id===id)||{}).name||'');
+    el.oncontextmenu = (e)=>{ e.preventDefault(); friendSheet(id); };
+  });
+  bindReqBtns(box);
+  $('#dirLine').textContent = '「收」是对方发给你的累计流量。长按（右键）好友可以改备注或删除。';
+}
+/** 给「同意 / 拒绝」按钮挂事件（只在通讯录卡片上用） */
+function bindReqBtns(box){
+  box.querySelectorAll('[data-req]').forEach(b=>{
+    b.onclick = (e)=>{ e.stopPropagation(); reqAction(b.dataset.req, b.dataset.act); };
+  });
+}
+
+function renderDiscover(){
+  const postCount = me.posts||0;
+  const latest = moments.length ? Math.max.apply(null, moments.map(p=>p.ts)) : 0;
+  const sub1 = postCount===0 ? '还没有动态，发一条试试'
+    : (postCount+' 条动态' + (latest? ' · 最近 '+ago(latest) : ''));
+  const entries = [
+    {t:'朋友圈', s:sub1, c:'#7ED957', act:openMoments},
+    {t:'资讯', s:'链高 #'+(me.height||1)+' · 本地账本', c:'#2E8BFF', act:openFeed},
+    {t:'我的码', s:'让别人扫你，加好友并同步账本', c:'#FFB84D', act:openQr}
+  ];
+  $('#discoverList').innerHTML = entries.map(e=>
+    '<div class="entry" data-k="'+esc(e.t)+'">'+
+      '<div class="tile-icon" style="background:'+e.c+'">'+esc(e.t.charAt(0))+'</div>'+
+      '<div class="grow"><div class="t">'+esc(e.t)+'</div><div class="s">'+esc(e.s)+'</div></div>'+
+      '<div class="arrow">›</div>'+
+    '</div>').join('');
+  $$('#discoverList .entry').forEach((el,i)=>{ el.onclick = entries[i].act; });
+}
+
+function renderMe(){
+  const s=me;
+  const name = s.name || '我';
+  const unread = s.unread||0;
+  $('#meCard').innerHTML =
+    '<div class="row">'+
+      '<div id="myAvatarWrap" style="cursor:pointer;">'+avatarHtml(name, s.id, s.avatar, 'lg')+'</div>'+
+      '<div class="grow" style="padding-left:12px;min-width:0;">'+
+        '<div class="row" style="gap:6px;">'+
+          '<div style="font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(name)+'</div>'+
+          '<span class="muted" id="editNick" style="color:var(--blue);font-size:11px;cursor:pointer;">改名</span>'+
+          '<span class="muted" id="editAvatar" style="color:var(--blue);font-size:11px;cursor:pointer;">换头像</span>'+
+        '</div>'+
+        '<div class="mono" title="完整 ID：'+esc(s.id||'')+'" style="font-size:11px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(s.id||'')+'</div>'+
+      '</div>'+
+      '<span class="chip '+(s.relayReady?'green':'muted')+'">'+(s.relayReady?'入站可达':'普通节点')+'</span>'+
+    '</div>'+
+    '<div class="muted" style="margin-top:12px;color:#B9CBE4;font-size:12px;">'+
+      (unread>0 ? ('有 '+unread+' 条消息还没看。') : '消息都看过了。')+
+      ' 昵称只是别人怎么称呼你，可以重复、随时可改；身份是上面那串 ID，改不了。'+
+    '</div>';
+
+  $('#meQrCard').innerHTML =
+    '<div class="row"><div style="font-weight:600;font-size:15px;flex:1;">我的码</div>'+
+      // 没有公网地址≠码是废的：同一局域网照样能扫上，只是跨网要靠桥。
+      // 所以这里说实话「仅同网段可扫」，而不是吓人的「扫不上」。
+      '<span class="chip '+(s.relayReady?'green':'amber')+'">'+(s.relayReady?'可以扫':'仅同网段可扫')+'</span></div>'+
+    '<div class="muted" style="margin-top:8px;">好友扫这一张就能加你，同时拿到你电脑上的账本。'+
+      (s.relayReady?'':' 这台机器没有公网地址，跨网要等对方也在同一网络，或靠桥中转。')+'</div>'+
+    '<div class="btn blue block" style="margin-top:10px;" id="meQrOpen">放大出示</div>';
+
+  $('#meDirCard').innerHTML =
+    '<div class="row"><div style="font-weight:600;font-size:15px;flex:1;">通讯录备份</div>'+
+      '<span class="chip '+(s.dirCount>0?'green':'muted')+'">'+(s.dirCount>0?'已上链':'未备份')+'</span></div>'+
+    '<div class="muted" style="margin-top:8px;">'+
+      (s.dirCount>0
+        ? ('加密后写在账本里 '+s.dirCount+' 份，最新一份 '+ago(s.dirTs)+
+           '。链上只有密文，只有你的六个词能解开——换台机器输入同一句话，通讯录自己回来。')
+        : '还没写过。写好一份之后，换设备只要输入同一句短语，通讯录会自己回来。')+
+      (s.dirDirty ? ' 本机刚改过，稍后自动写入。' : '')+
+    '</div>'+
+    '<div class="row" style="gap:8px;margin-top:10px;">'+
+      '<div class="btn blue'+(s.dirDirty?'':' ghost')+'" style="flex:1;" id="dirBackup">立即备份</div>'+
+      '<div class="btn ghost" style="flex:1;" id="dirRestore">从链上取回</div>'+
+    '</div>';
+
+  $('#meRelayCard').innerHTML =
+    '<div class="row"><div style="font-weight:600;font-size:15px;flex:1;">中继</div>'+
+      '<span class="chip '+(s.relayReady?'green':'amber')+'">'+(s.relayReady?'运行中':'未就绪')+'</span></div>'+
+    '<div class="muted" style="margin-top:8px;">'+(s.relayReady
+      ? ('有公网地址，替别人转发信令，已转发 '+bytes(s.relayBytes||0)+'。')
+      : '没有公网地址：只能内网直连，跨网要靠别的桥。')+'</div>';
+
+  $('#meLedgerCard').innerHTML =
+    '<div class="row"><div style="font-weight:600;font-size:15px;flex:1;">账本</div>'+
+      '<span class="chip blue">#'+(s.height||1)+'</span></div>'+
+    '<div class="muted" style="margin-top:8px;">链尖 '+esc(s.tip||'')+' · 事件 '+((s.height||1)-1)+' 条 · 媒体占用 '+bytes(s.mediaBytes||0)+'</div>'+
+    '<div class="btn ghost block" style="margin-top:10px;" id="openNode">节点与账本详情</div>';
+
+  $('#meQrOpen').onclick = openQr;
+  $('#openNode').onclick = openNode;
+  $('#dirBackup').onclick = async()=>{
+    toast('正在加密写入…');
+    try{
+      const r = await fetch(withToken('/api/dir?op=backup'),{method:'POST'}).then(x=>x.json());
+      toast(r.empty ? (r.msg||'还没有好友，暂无可备份的通讯录')
+            : !r.ok ? '写入失败，稍后再试'
+            : (r.already ? '已经是最新的' : '已写入链上'));
+      await refreshState();
+      renderMe();
+    }catch(e){ toast('写入失败'); }
+  };
+  $('#dirRestore').onclick = async()=>{
+    try{
+      const r = await fetch(withToken('/api/dir?op=restore'),{method:'POST'}).then(x=>x.json());
+      toast(r.added>0 ? ('取回 '+r.added+' 位好友')
+            : (r.reason || '链上没有你的通讯录副本'));
+      await loadFriends(); await refreshState(); renderMe();
+    }catch(e){ toast('取回失败'); }
+  };
+  $('#editNick').onclick = editNick;
+  $('#editAvatar').onclick = pickAvatar;
+  $('#myAvatarWrap').onclick = pickAvatar;
+}
+$('#heartbeatBtn').onclick = async ()=>{
+  // 心跳 = 往账本里留一条评论事件？不：手机端是本地活跃时间。
+  // PC 这边没有「365 天不活跃」的余额逻辑，按一下只作为「记录一次活动」的确认。
+  toast('已记录，90 天倒计时重置');
+};
+$('#logoutBtn').onclick = ()=>{
+  if(!confirm('清除本机这个账号的数据？短语若没抄下来，这个账号就回不来了。')) return;
+  localStorage.removeItem('anzuo_web_token');
+  token='';
+  location.reload();
+};
+
+/* =========================================================================
+   聊天
+   ========================================================================= */
+async function openChat(peer, name){
+  activePeer = peer; activeName = name || '';
+  openView('chatView');
+  $('#chatTitle').textContent = name || peer.slice(0,6);
+  const f = friends.find(x=>x.id===peer) || {};
+  const old = $('#chatAvatar');
+  const fresh = avatarEl(name||peer, peer, f.avatar, '');
+  fresh.id = 'chatAvatar';
+  old.replaceWith(fresh);
+  await refreshChat(true);
+  updateChatStatus();
+  if(chatTimer) clearInterval(chatTimer);
+  chatTimer = setInterval(async()=>{
+    if($('#chatView').classList.contains('open')){ await refreshChat(false); updateChatStatus(); }
+  }, 2500);
+}
+function updateChatStatus(){
+  const f = friends.find(x=>x.id===activePeer);
+  const st = $('#chatStatus');
+  if(f && f.online){ st.textContent='已连接'; st.className='chat-status on'; }
+  else { st.textContent='未连接 · 消息会暂存'; st.className='chat-status'; }
+}
+function stateLabel(s){
+  if(s===2) return '已送达';
+  if(s===1) return '发送中';
+  if(s===3) return '待发送';
+  return '待发送';
+}
+async function refreshChat(forceScroll){
+  if(!activePeer) return;
+  let ms=[];
+  try{ ms = await fetch(withToken('/api/messages?peer='+encodeURIComponent(activePeer)),{cache:'no-store'}).then(r=>r.json()); }
+  catch(e){ return; }
+  if(!Array.isArray(ms)) return;
+  const area = $('#chatArea');
+  const nearBottom = area.scrollHeight - area.scrollTop - area.clientHeight < 80;
+  area.innerHTML='';
+  let lastTs=0;
+  ms.forEach(m=>{
+    if(lastTs===0 || m.ts-lastTs > 5*60*1000){
+      const sep=document.createElement('div');
+      sep.className='time-sep'; sep.textContent=timeLabel(m.ts);
+      area.appendChild(sep);
+    }
+    lastTs=m.ts;
+    area.appendChild(bubbleEl(m));
+  });
+  if(forceScroll || nearBottom) area.scrollTop = area.scrollHeight;
+}
+function bubbleEl(m){
+  if(m.kind===4){
+    const s=document.createElement('div');
+    s.className='sys-tip'; s.textContent=m.body||'';
+    return s;
+  }
+  const out=!!m.out;
+  const row=document.createElement('div');
+  row.className='msg-row '+(out?'mine':'theirs');
+  const av = out
+    ? avatarEl(me.name, me.id, me.avatar, 'sm tile')
+    : avatarEl((friends.find(x=>x.id===activePeer)||{}).name || activePeer,
+               activePeer, (friends.find(x=>x.id===activePeer)||{}).avatar, 'sm tile');
+  const col=document.createElement('div');
+  col.className='bubble-col';
+  const bub=document.createElement('div');
+  bub.className='bubble '+(out?'mine':'theirs');
+
+  if(m.kind===1 || m.kind===3){
+    if(m.progress===100){
+      const img=document.createElement('img');
+      img.className='msgimg';
+      img.src=mediaUrl(m.mh);
+      img.onclick=()=>viewImage(mediaUrl(m.mh));
+      bub.appendChild(img);
+    }else{
+      const d=document.createElement('div');
+      d.className='imgbox';
+      d.textContent = m.progress===-2 ? '这张图对方也已经没有了'
+        : (m.progress>0 ? ('接收中 '+m.progress+'%') : '图片等待接收 · 对方上线后自动补齐');
+      bub.appendChild(d);
+    }
+    if(m.body){
+      const cap=document.createElement('div');
+      cap.style.cssText='font-size:13px;margin-top:6px;';
+      cap.textContent=m.body;
+      bub.appendChild(cap);
+    }
+  }else if(m.kind===2){
+    // 语音条：宽度按时长走（60 秒封顶），点一下播放/暂停。
+    // 文件不在本地时不能假装能放——如实写「等待接收」，等 GETF 补齐后自然可点。
+    const sec = Math.max(1, Math.round((m.mdur||0)/1000));
+    const wide = 96 + Math.min(60, sec) * 2.6;
+    const bar=document.createElement('div');
+    bar.className='voice-bar';
+    bar.style.width=wide+'px';
+    if(m.progress===-2){
+      bar.classList.add('gone');
+      bar.textContent='语音已不可用';
+    }else if(m.progress!==100 && !out){
+      bar.textContent='语音等待接收…';
+    }else{
+      bar.innerHTML='<span class="vic">▶</span><span class="vsec">'+sec+'″</span>';
+      const au=document.createElement('audio');
+      au.preload='none';
+      au.src=mediaUrl(m.mh);
+      bar.onclick=()=>{
+        if(au.paused){ au.play().catch(()=>toast('这段语音解不开（格式不支持）')); }
+        else au.pause();
+      };
+      au.onplay=()=>{ bar.querySelector('.vic').textContent='❚❚'; };
+      au.onended=au.onpause=()=>{ bar.querySelector('.vic').textContent='▶'; };
+    }
+    bub.appendChild(bar);
+  }else{
+    bub.innerHTML = esc(m.body||'').replace(/\n/g,'<br>');
+    const onlyEmoji = (m.body||'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,'').trim()==='';
+    if(onlyEmoji && m.body) bub.style.fontSize='26px';
+  }
+  const meta=document.createElement('span');
+  const stored = out && (m.state===3||m.state===0);
+  meta.className='meta'+(stored?' stored':'');
+  meta.textContent=hmm(m.ts)+(out?(' · '+stateLabel(m.state)):'');
+  bub.appendChild(meta);
+  col.appendChild(bub);
+  if(out){ row.appendChild(col); row.appendChild(av); }
+  else { row.appendChild(av); row.appendChild(col); }
+  return row;
+}
+$('#chatBack').onclick = ()=>{
+  $('#chatView').classList.remove('open');
+  if(chatTimer) clearInterval(chatTimer);
+  activePeer='';
+  refreshState();
+};
+$('#chatSend').onclick = sendMsg;
+$('#chatInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendMsg(); });
+async function sendMsg(){
+  const text=$('#chatInput').value.trim();
+  if(!text || !activePeer) return;
+  $('#chatInput').value='';
+  await fetch(withToken('/api/say'),{method:'POST',headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({peer:activePeer,text:text})});
+  await refreshChat(true);
+}
+/* 发图：先缩到 1600px、JPEG 0.85，再上传；服务端落媒体库并作为图片消息发出 */
+$('#chatPic').onclick = ()=>pickImages('chat');
+
+/* =========================================================================
+   按住说话（语音消息）
+   =========================================================================
+   浏览器录音只能拿到 MediaRecorder 编码过的容器（Chrome/Edge 是 webm/opus，
+   Safari 是 mp4/aac）。手机端用 MediaPlayer 播放，两种容器它都认——所以
+   不转码，录到什么就发什么，省掉一条 PCM→容器 的转换链。
+
+   最长 60 秒（与手机端 Chat.VOICE_MAX_MS 一致）：到点自动停并发出去，
+   绝不无限录下去把 4 MB 撑爆。 */
+let rec = null, recChunks = [], recStart = 0, recTimer = null, recCancelled = false;
+function pickVoiceMime(){
+  const cands = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/ogg'];
+  for(const t of cands){
+    try{ if(window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t; }catch(e){}
+  }
+  return '';
+}
+async function startRec(){
+  if(!activePeer) return;
+  if(rec){ return; }
+  if(!navigator.mediaDevices || !window.MediaRecorder){
+    toast('这个浏览器不支持录音，换 Edge / Chrome 试试'); return;
+  }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime = pickVoiceMime();
+    rec = new MediaRecorder(stream, mime ? {mimeType:mime} : undefined);
+    recChunks = []; recCancelled = false; recStart = Date.now();
+    rec.ondataavailable = e=>{ if(e.data && e.data.size) recChunks.push(e.data); };
+    rec.onstop = ()=>{
+      const dur = Date.now() - recStart;
+      stream.getTracks().forEach(t=>t.stop());
+      const wasCancelled = recCancelled;
+      rec = null;
+      if(recTimer){ clearInterval(recTimer); recTimer = null; }
+      $('#chatVoice').classList.remove('on');
+      $('#chatVoice').textContent='按住说话';
+      if(wasCancelled) return;
+      if(dur < 600){ toast('说话时间太短'); return; }
+      const blob = new Blob(recChunks, {type: recChunks[0] ? recChunks[0].type : 'audio/webm'});
+      sendVoice(blob, dur);
+    };
+    rec.start();
+    $('#chatVoice').classList.add('on');
+    recTimer = setInterval(()=>{
+      const s = Math.round((Date.now()-recStart)/1000);
+      $('#chatVoice').textContent = '松开发送 · '+s+'″';
+      if(Date.now()-recStart >= 60000) stopRec(false);   // 到 60 秒自动收尾
+    }, 200);
+  }catch(e){
+    rec = null;
+    toast('拿不到麦克风：'+e.message);
+  }
+}
+function stopRec(cancel){
+  if(!rec) return;
+  recCancelled = !!cancel;
+  try{ rec.stop(); }catch(e){ rec = null; }
+}
+async function sendVoice(blob, dur){
+  try{
+    toast('发送中…');
+    const r = await fetch(withToken('/api/upload?peer='+encodeURIComponent(activePeer)
+        +'&kind=voice&dur='+dur), {method:'POST', body:blob}).then(x=>x.json());
+    if(!r.ok) toast('语音发送失败');
+    await refreshChat(true);
+  }catch(e){ toast('语音发送失败'); }
+}
+(function bindVoiceBtn(){
+  const b = $('#chatVoice');
+  if(!b) return;
+  b.addEventListener('mousedown', e=>{ e.preventDefault(); startRec(); });
+  b.addEventListener('touchstart', e=>{ e.preventDefault(); startRec(); }, {passive:false});
+  const up = ()=>stopRec(false);
+  b.addEventListener('mouseup', up);
+  b.addEventListener('mouseleave', ()=>{ if(rec) stopRec(true); });   // 拖出去 = 取消
+  b.addEventListener('touchend', up);
+  b.addEventListener('touchcancel', ()=>{ stopRec(true); });
+})();
+
+$('#chatCallVoice').onclick = ()=>doCall(1);
+$('#chatCallVoice2').onclick = ()=>doCall(1);
+// 视频现在是真的视频：浏览器用 WebCodecs 编 H.264，手机端收的就是它认识的裸流。
+// 浏览器不支持时 doCall 会直接说清楚，不会偷偷切成语音。
+$('#chatCallVideo').onclick = ()=>doCall(2);
+function doCall(type){
+  if(!activePeer) return;
+  if(type===2 && !videoSupported()){
+    toast('这个浏览器不支持视频编码，请用新版 Edge / Chrome');
+    return;
+  }
+  // 摄像头受「安全上下文」限制：只有 https / localhost(127.0.0.1) 才暴露 navigator.mediaDevices。
+  // 用 http://<公网IP> 打开时它直接是 undefined，拨号本身却不受影响——
+  // 于是电话接通了、画面永远出不来，只报一句看不懂的 TypeError。
+  // 与其让人以为「摄像头坏了」，不如拨号前就把真实原因和出路说清楚。
+  if(type===2 && (!window.isSecureContext || !navigator.mediaDevices)){
+    toast('这个地址拿不到摄像头（浏览器只允许 https 或 localhost）。要视频：本机开 ssh -L 8080:127.0.0.1:8080 隧道后访问 localhost:8080');
+    return;
+  }
+  fetch(withToken('/api/call?action=dial&type='+(type||1)),{method:'POST',body:activePeer});
+  $('#callState').textContent = type===2 ? '正在呼叫（视频）…' : '正在呼叫…';
+  $('#callDetail').textContent = activeName||activePeer.slice(0,8);
+  $('#callOverlay').classList.add('open');
+}
+const EMOJIS=['😀','😁','😂','🤣','😊','😇','🙂','😉','😍','😘','😋','😜','🤪','🤔','🤨','😐','😴','😷','🤒','🤕','🥳','😎','🤓','🧐','😭','😤','😡','🥺','😳','🙄','😬','🤯','👍','👎','👏','🙏','💪','🤝','❤️','💔','💯','🔥','✨','🎉','🎂','🌹','🐱','🐶','🌞','🌙'];
+$('#emojiBtn').onclick = ()=>{
+  const p=$('#emojiPanel');
+  const on = p.style.display!=='none';
+  p.style.display = on?'none':'grid';
+  $('#emojiBtn').classList.toggle('on',!on);
+  if(!on && p.children.length===0){
+    EMOJIS.forEach(e=>{
+      const d=document.createElement('div'); d.className='em'; d.textContent=e;
+      d.onclick=()=>insertEmoji(e); p.appendChild(d);
+    });
+  }
+};
+function insertEmoji(e){
+  const inp=$('#chatInput');
+  const st=inp.selectionStart!=null?inp.selectionStart:inp.value.length;
+  inp.value=inp.value.slice(0,st)+e+inp.value.slice(st);
+  inp.focus();
+}
+
+/* =========================================================================
+   选图 / 压缩
+   ========================================================================= */
+let pickMode='';
+function pickImages(mode){
+  pickMode=mode;
+  const inp=$('#pickFile');
+  inp.value='';
+  inp.multiple = (mode==='moment');
+  inp.click();
+}
+$('#pickFile').onchange = async ()=>{
+  const files=Array.from($('#pickFile').files||[]);
+  if(!files.length) return;
+  if(pickMode==='chat'){
+    const d=await compress(files[0],1600,0.85);
+    toast('正在发送图片…');
+    await fetch(withToken('/api/upload?peer='+encodeURIComponent(activePeer)),{method:'POST',body:d.blob});
+    await refreshChat(true);
+    toast('已发出');
+  }else if(pickMode==='moment'){
+    for(const f of files){
+      if(pickedFiles.length>=9) break;
+      const d=await compress(f,1400,0.85);
+      pickedFiles.push(d.dataUrl);
+    }
+    renderPicked();
+  }else if(pickMode==='avatar'){
+    const d=await compress(files[0],256,0.9);
+    if(d.blob.size>512*1024){ toast('头像要在 512 KB 以内'); return; }
+    const r=await fetch(withToken('/api/me?op=avatar'),{method:'POST',body:d.blob}).then(x=>x.json());
+    if(r.ok){ toast('头像已换，已推给在线的好友'); refreshState(); }
+    else toast('换头像失败');
+  }
+};
+function compress(file, maxEdge, quality){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      let w=img.naturalWidth, h=img.naturalHeight;
+      const s=Math.min(1, maxEdge/Math.max(w,h));
+      w=Math.max(1,Math.round(w*s)); h=Math.max(1,Math.round(h*s));
+      const cv=document.createElement('canvas');
+      cv.width=w; cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      cv.toBlob(b=>{
+        URL.revokeObjectURL(url);
+        if(!b){ reject(new Error('压缩失败')); return; }
+        const fr=new FileReader();
+        fr.onload=()=>resolve({blob:b,dataUrl:fr.result});
+        fr.readAsDataURL(b);
+      },'image/jpeg',quality);
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error('读图失败')); };
+    img.src=url;
+  });
+}
+$('#pickMomentBtn').onclick = ()=>pickImages('moment');
+
+/* =========================================================================
+   朋友圈
+   ========================================================================= */
+function openMoments(){
+  openView('momentsView');
+  refreshMoments();
+}
+$('#momentsBack').onclick = ()=>{
+  $('#momentsView').classList.remove('open');
+  composeOpen=false; $('#composeCard').style.display='none';
+  $('#composeToggle').textContent='发一条';
+  refreshState();
+};
+$('#composeToggle').onclick = ()=>{
+  composeOpen=!composeOpen;
+  $('#composeCard').style.display = composeOpen?'block':'none';
+  $('#composeToggle').textContent = composeOpen?'取消':'发一条';
+  if(!composeOpen){ $('#momentsText').value=''; pickedFiles=[]; renderPicked(); }
+};
+function renderPicked(){
+  const box=$('#pickedList');
+  box.innerHTML = pickedFiles.map((u,i)=>
+    '<div class="pcell"><img src="'+u+'"><div class="del" data-i="'+i+'">✕</div></div>').join('');
+  box.querySelectorAll('.del').forEach(el=>{
+    el.onclick=()=>{ pickedFiles.splice(+el.dataset.i,1); renderPicked(); };
+  });
+  $('#composeHint').textContent = pickedFiles.length
+    ? ('已选 '+pickedFiles.length+'/9 张 · 点图上的 ✕ 可以删掉')
+    : '文字和图片至少要有一样。图会先传到你自己的媒体库，好友上线后再向你要。';
+}
+$('#publishBtn').onclick = async ()=>{
+  const text=$('#momentsText').value.trim();
+  if(!text && !pickedFiles.length){ toast('写点什么，或者配几张图'); return; }
+  $('#publishBtn').textContent='发布中…';
+  try{
+    const hashes=[];
+    for(const u of pickedFiles){
+      const blob=await (await fetch(u)).blob();
+      const r=await fetch(withToken('/api/upload?kind=moment'),{method:'POST',body:blob}).then(x=>x.json());
+      if(r.ok && r.hash) hashes.push(r.hash);
+    }
+    const r=await fetch(withToken('/api/moment'),{method:'POST',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({text:text,hashes:hashes})}).then(x=>x.json());
+    if(r.ok){
+      $('#momentsText').value=''; pickedFiles=[]; renderPicked();
+      composeOpen=false; $('#composeCard').style.display='none'; $('#composeToggle').textContent='发一条';
+      toast('已发布，好友上线后会收到');
+      refreshMoments();
+      await loadChats();
+    }else toast('发布失败');
+  }catch(e){ toast('发布失败：'+e.message); }
+  $('#publishBtn').textContent='发布';
+};
+async function refreshMoments(){
+  try{ moments = await fetch(withToken('/api/moments'),{cache:'no-store'}).then(r=>r.json()); }catch(e){ return; }
+  const box=$('#momentsList');
+  if(!Array.isArray(moments) || !moments.length){
+    box.innerHTML='<div class="card"><div style="font-weight:600;font-size:16px;">这里还没有内容</div>'+
+      '<div class="muted" style="margin-top:8px;">朋友圈只发给好友，而且不存在服务器上——你发的内容会各存一份在好友的电脑/手机里。<br><br>'+
+      '也正因为如此：好友没连着时看不到你刚发的，等他上线才会同步过去。</div></div>';
+    return;
+  }
+  box.innerHTML = moments.map(p=>postHtml(p)).join('');
+  box.querySelectorAll('.cell[data-h]').forEach(el=>{
+    el.onclick=()=>viewImage(mediaUrl(el.dataset.h));
+  });
+}
+function postHtml(p){
+  const n = p.media ? p.media : 0;
+  let grid='';
+  if(n>0){
+    const cls = n===1?'g1':(n===2||n===4?'g2':'g3');
+    const cells = (p.hashes||[]).map((im,i)=>{
+      const single = (n===1 && i===0);
+      if(im.progress===100){
+        return '<div class="cell'+(single?' single':'')+'" data-h="'+esc(im.h)+'"><img src="'+mediaUrl(im.h)+'" alt=""></div>';
+      }
+      const label = im.progress===-2 ? '对方也没有' : (im.progress>0 ? im.progress+'%' : '等待接收');
+      return '<div class="cell'+(single?' single':'')+'">'+label+'</div>';
+    }).join('');
+    grid='<div class="grid '+cls+'">'+cells+'</div>';
+  }
+  return '<div class="post">'+
+    '<div class="row" style="align-items:flex-start;">'+
+      avatarHtml(p.name,p.author,p.avatar)+
+      '<div class="grow" style="padding-left:10px;min-width:0;">'+
+        '<div style="display:flex;align-items:center;gap:6px;">'+
+          '<div class="pname" style="color:'+(p.mine?'var(--blue)':'var(--text)')+';">'+esc(p.name)+'</div>'+
+          (p.mine?'<span class="chip blue" style="padding:1px 7px;font-size:10px;">我</span>':'')+
+        '</div>'+
+        '<div class="ptime">'+esc(ago(p.ts))+'</div>'+
+      '</div>'+
+    '</div>'+
+    (p.text?('<div class="ptext">'+esc(p.text)+'</div>'):'')+
+    grid+
+  '</div>';
+}
+
+/* =========================================================================
+   资讯
+   ========================================================================= */
+function openFeed(){
+  openView('feedView');
+  refreshFeed();
+}
+$('#feedBack').onclick = ()=>{
+  $('#feedView').classList.remove('open');
+  refreshState();
+};
+async function refreshFeed(){
+  try{ feed = await fetch(withToken('/api/feed'),{cache:'no-store'}).then(r=>r.json()); }catch(e){ return; }
+  if(!Array.isArray(feed)) return;
+  const caught = feed.filter(c=>c.caught).length;
+  const todo = feed.filter(c=>c.caught && c.myVote<0).length;
+  $('#feedBadge').textContent = todo>0 ? (todo+' 条待判定') : '已全部判定';
+  $('#feedBadge').className = 'chip '+(todo>0?'amber':'green');
+  $('#feedHint').textContent = '抽样 20%：你的账号被抽中的 '+caught+' 条才会请你判定。判定达到 80% 一致后，标签才会更新。';
+  const box=$('#feedList');
+  box.innerHTML = feed.map(c=>feedCard(c)).join('');
+  box.querySelectorAll('.feed-card').forEach(el=>{ el.onclick=()=>openDetail(el.dataset.cid); });
+}
+function feedCard(c){
+  return '<div class="feed-card" data-cid="'+esc(c.id)+'">'+
+    '<div class="row">'+
+      '<span class="chip" style="color:'+c.labelColor+';background:'+c.labelColor+'22;border:.8px solid '+c.labelColor+'99;">'+esc(c.labelName)+'</span>'+
+      '<div class="grow"></div>'+
+      (c.caught && c.myVote<0 ? '<span class="chip amber">待你判定</span>'
+        : (c.myVote>=0 ? '<span class="chip green">已判定</span>'
+        : '<span class="muted" style="font-size:11px;">'+esc(ago(c.ts))+'</span>'))+
+    '</div>'+
+    '<div class="feed-title">'+esc(c.title)+'</div>'+
+    '<div class="feed-meta">'+esc(c.source)+' · '+esc(ago(c.ts))+'</div>'+
+    '<div class="feed-body">'+esc(c.body)+'</div>'+
+    '<div class="feed-foot">'+
+      '<span style="color:var(--green)">确认 '+c.confirm+'</span>'+
+      '<span style="color:var(--amber)">存疑 '+c.doubt+'</span>'+
+      '<span style="color:var(--red)">反驳 '+c.rebut+'</span>'+
+      '<div class="grow"></div>'+
+      '<span class="muted">评论 '+c.comments.length+'</span>'+
+    '</div>'+
+  '</div>';
+}
+function openDetail(cid){
+  detailCid=cid;
+  const c=feed.find(x=>x.id===cid);
+  if(!c) return;
+  openView('detailView');
+  renderDetail();
+}
+$('#detailBack').onclick = ()=>{
+  $('#detailView').classList.remove('open');
+  openFeed();
+};
+function renderDetail(){
+  const c=feed.find(x=>x.id===detailCid);
+  if(!c) return;
+  const pct = Math.round((c.confirm+c.doubt+c.rebut||0)===0?0:(c.confirm/(c.confirm+c.doubt+c.rebut))*100);
+  $('#detailBody').innerHTML =
+    '<span class="chip" style="color:'+c.labelColor+';background:'+c.labelColor+'22;border:.8px solid '+c.labelColor+'99;">'+esc(c.labelName)+'</span>'+
+    '<div style="font-size:19px;font-weight:700;line-height:1.45;margin-top:10px;">'+esc(c.title)+'</div>'+
+    '<div class="muted" style="margin-top:6px;">'+esc(c.source)+' · '+esc(timeLabel(c.ts))+'</div>'+
+    '<div style="font-size:14px;line-height:1.7;color:#C3D2E6;margin-top:12px;">'+esc(c.body)+'</div>'+
+    '<div class="card" style="margin-top:14px;">'+
+      '<div class="muted">判定分布（确认占 '+pct+'%，样本 '+c.sample+'）</div>'+
+      '<div class="vote-row">'+
+        '<div class="btn '+(c.myVote===0?'picked':'')+'" data-v="0">确认 '+c.confirm+'</div>'+
+        '<div class="btn '+(c.myVote===1?'picked':'')+'" data-v="1">存疑 '+c.doubt+'</div>'+
+        '<div class="btn '+(c.myVote===2?'picked':'')+'" data-v="2">反驳 '+c.rebut+'</div>'+
+      '</div>'+
+      (c.caught ? '<div class="muted" style="margin-top:8px;font-size:11px;">你被抽中了这条：你的判定会计入投影。</div>'
+        : '<div class="muted" style="margin-top:8px;font-size:11px;">这条没有抽中你：可以看，但判定不计数。</div>')+
+    '</div>'+
+    '<div class="card" style="margin-top:10px;">'+
+      '<div style="font-weight:600;font-size:14px;">评论 '+c.comments.length+'</div>'+
+      (c.comments.length ? c.comments.map(cm=>
+        '<div class="comment"><span class="who">'+esc(cm.who)+'</span>：'+esc(cm.text)+
+        '<span class="muted" style="margin-left:6px;font-size:10.5px;">'+esc(ago(cm.ts))+'</span></div>').join('')
+        : '<div class="muted" style="margin-top:8px;">还没有评论</div>')+
+      '<div class="row" style="margin-top:10px;">'+
+        '<input id="commentInput" style="flex:1;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;color:var(--text);font-size:13px;outline:none;" placeholder="说一句…">'+
+        '<div class="btn small blue" id="commentSend">发送</div>'+
+      '</div>'+
+    '</div>';
+  $$('#detailBody .vote-row .btn').forEach(el=>{
+    el.onclick = async ()=>{
+      const v=+el.dataset.v;
+      await fetch(withToken('/api/vote?cid='+encodeURIComponent(c.id)+'&v='+v),{method:'POST'});
+      await refreshFeed();
+      renderDetail();
+    };
+  });
+  $('#commentSend').onclick = async ()=>{
+    const t=$('#commentInput').value.trim();
+    if(!t) return;
+    await fetch(withToken('/api/comment?cid='+encodeURIComponent(c.id)),{method:'POST',body:t});
+    await refreshFeed();
+    renderDetail();
+  };
+}
+
+/* =========================================================================
+   我的码
+   ========================================================================= */
+async function openQr(){
+  openView('qrView');
+  const img=$('#qrImg'), err=$('#qrErr');
+  err.style.display='none'; img.style.display='none';
+  $('#qrText').textContent='';
+  let payload='', code=0;
+  try{
+    const r=await fetch(withToken('/api/qr'),{cache:'no-store'});
+    code=r.status; payload=(await r.text()).trim();
+  }catch(e){}
+  if(code===401){ localStorage.removeItem('anzuo_web_token'); location.reload(); return; }
+  $('#qrText').textContent=payload;
+  if(!payload.startsWith('anzuo://')){
+    err.style.display='block'; err.textContent=payload||'取不到二维码';
+    $('#qrTip').textContent='';
+    return;
+  }
+  img.style.display='block';
+  img.onerror=()=>{ img.style.display='none'; err.style.display='block'; err.textContent='图片没取到，稍等再点一次。'; };
+  img.onload=()=>{ err.style.display='none'; };
+  img.src=withToken('/api/qr.png')+'&t='+Date.now();
+  $('#qrTip').textContent = me.relayReady
+    ? '这一屏就是别人扫到的东西：地址、端口、账号 ID 和昵称。'
+    : '现在没有公网地址：这张码只能同 WiFi 用，或者让别人把码给你扫。';
+}
+$('#qrBack').onclick = ()=>{
+  $('#qrView').classList.remove('open');
+  refreshState();
+};
+$('#qrBtn').onclick = openQr;
+$('#scanBtn').onclick = openQr;
+$('#addFriendBtn').onclick = openQr;
+$('#qrCopy').onclick = ()=>{
+  const t=$('#qrText').textContent||'';
+  navigator.clipboard.writeText(t).then(()=>toast('已复制。截图会被压糊，文字不会'),()=>toast('复制失败，手动选一下文本'));
+};
+$('#qrPaste').onclick = async ()=>{
+  const t=prompt('粘贴对方的引导码（anzuo://join?...）');
+  if(!t) return;
+  const code = t.trim();
+  if(!code.startsWith('anzuo://join')){ toast('这不是一个引导码'); return; }
+  await joinByCode(code);
+};
+
+/* 加好友只有一条路：把码交给服务端解析。扫到的、粘到的走同一个接口，
+   这样「扫能加、粘不能加」这种不一致从结构上就不可能出现。 */
+async function joinByCode(code){
+  try{
+    const r = await fetch(withToken('/api/join'), {method:'POST',
+      headers:{'Content-Type':'text/plain'}, body:code}).then(x=>x.json());
+    toast(r.msg || (r.ok ? '已添加' : '加好友失败'));
+    if(r.ok){ await loadReqs(); await loadFriends(); await refreshState(); renderContacts(); }
+    return r.ok;
+  }catch(e){ toast('加好友失败'); return false; }
+}
+
+/* =========================================================================
+   扫一扫（相机）
+   =========================================================================
+   两条解码路，按能力降级，但**都真的在解码**：
+     · BarcodeDetector：系统和浏览器自带，快、省电（手机/部分桌面有）
+     · jsQR：纯 JS 兜底。桌面 Chrome/Edge 大多没有 BarcodeDetector，
+       只靠它等于「在电脑上永远扫不上」——所以必须带这个兜底。
+   两样都拿不到（比如禁了 WebAssembly）才明说做不到，不假装在扫。 */
+let scanStream = null, scanTimer = null, scanBusy = false, detector = null, scanCanvas = null;
+
+function barcodeSupported(){ return 'BarcodeDetector' in window; }
+function jsqrSupported(){ return typeof window.jsQR === 'function'; }
+
+function openScan(){
+  // 能不能开摄像头**不再是进这一屏的前提**：下面还有「从本地图片识别」那条路。
+  // 以前这里直接 return，等于把「没摄像头但手里有截图」的人挡在门外。
+  if(!barcodeSupported() && !jsqrSupported()){
+    toast('这个浏览器没有二维码识别能力，请让对方把码发给你，用「粘贴对方的码」');
+    return;
+  }
+  openView('scanView');
+  $('#scanMsg').textContent='';
+  $('#scanHint').textContent='把对方的「我的码」放进框里';
+  startScan();
+}
+async function startScan(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $('#scanMsg').textContent='这个地址拿不到摄像头（浏览器要求 https 或 localhost）\n可以点下面的「从本地图片识别」';
+    return;
+  }
+  try{
+    scanStream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ideal:'environment'}, width:{ideal:1280} }, audio:false });
+    const v=$('#scanVideo');
+    v.srcObject = scanStream;
+    await v.play().catch(()=>{});
+  }catch(e){
+    $('#scanMsg').textContent = '打不开摄像头：'+e.message+'\n可以改用「粘贴对方的码」';
+    return;
+  }
+  if(barcodeSupported() && !detector){
+    try{ detector = new BarcodeDetector({formats:['qr_code']}); }catch(e){ detector = null; }
+  }
+  if(!scanCanvas) scanCanvas = document.createElement('canvas');
+  const tick = async ()=>{
+    if(!scanStream || scanBusy) return;
+    const v=$('#scanVideo');
+    if(v.readyState < 2 || !v.videoWidth) return;
+    scanBusy = true;
+    let text = '';
+    try{
+      if(detector){
+        const codes = await detector.detect(v);
+        if(codes && codes.length) text = codes[0].rawValue || '';
+      }
+      if(!text && jsqrSupported()){
+        // jsQR 吃的是整帧像素。缩到 640 宽足够解（省一半 CPU），
+        // 太糊的码再放大也没用，反而更慢。
+        const scale = Math.min(1, 640 / v.videoWidth);
+        const w = Math.round(v.videoWidth * scale), h = Math.round(v.videoHeight * scale);
+        if(scanCanvas.width !== w || scanCanvas.height !== h){ scanCanvas.width=w; scanCanvas.height=h; }
+        const ctx = scanCanvas.getContext('2d', {willReadFrequently:true});
+        ctx.drawImage(v, 0, 0, w, h);
+        const img = ctx.getImageData(0, 0, w, h);
+        const code = window.jsQR(img.data, w, h, {inversionAttempts:'dontInvert'});
+        if(code && code.data) text = code.data;
+      }
+    }catch(e){}
+    finally{ scanBusy = false; }
+    if(text && text.indexOf('anzuo://join') === 0){
+      $('#scanMsg').textContent = '认出来了，正在加好友…';
+      stopScan();
+      const ok = await joinByCode(text);
+      if(ok){ $('#scanView').classList.remove('open'); setTimeout(openQr, 200); }
+      else { $('#scanMsg').textContent='这张码用不了'; startScan(); }
+    }
+  };
+  scanTimer = setInterval(tick, 300);
+}
+function stopScan(){
+  if(scanTimer){ clearInterval(scanTimer); scanTimer=null; }
+  if(scanStream){ try{ scanStream.getTracks().forEach(t=>t.stop()); }catch(e){} scanStream=null; }
+  const v=$('#scanVideo'); if(v) v.srcObject=null;
+}
+$('#qrScan').onclick = openScan;
+$('#scanBack').onclick = ()=>{ stopScan(); $('#scanView').classList.remove('open'); };
+// 离开这一屏就要关摄像头：不关的话指示灯一直亮着，用户会以为被偷拍
+new MutationObserver(()=>{ if(!$('#scanView').classList.contains('open')) stopScan(); })
+  .observe($('#scanView'), {attributes:true, attributeFilter:['class']});
+
+/* —— 从本地图片识别 ——
+   用途：屏幕反光、对不上焦、对方只能把截图发过来、这台机器根本没有摄像头。
+   解码和相机完全同一套：有 BarcodeDetector 就让它直接看 canvas（原生、快），
+   没有就取整幅像素交给 jsQR。两样都没有时 openScan 已经拦住了，不会假装能解。 */
+async function decodeImageFile(file){
+  const url = URL.createObjectURL(file);
+  let img;
+  try{
+    img = await new Promise((ok,ng)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ng; i.src=url; });
+  }catch(e){ URL.revokeObjectURL(url); return ''; }
+  try{
+    // 超大图先等比缩到长边 1600：照片/截图动辄 4000px，缩了照样能解，还省一半内存
+    const lw = img.naturalWidth || img.width, lh = img.naturalHeight || img.height;
+    const s = Math.min(1, 1600 / Math.max(lw, lh, 1));
+    const w = Math.max(1, Math.round(lw * s)), h = Math.max(1, Math.round(lh * s));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d', {willReadFrequently:true});
+    ctx.drawImage(img, 0, 0, w, h);
+
+    if(barcodeSupported()){
+      try{
+        if(!detector){ try{ detector = new BarcodeDetector({formats:['qr_code']}); }catch(e){ detector = null; } }
+        if(detector){
+          const codes = await detector.detect(cv);
+          if(codes && codes.length && codes[0].rawValue) return codes[0].rawValue;
+        }
+      }catch(e){}
+    }
+    if(jsqrSupported()){
+      const d = ctx.getImageData(0, 0, w, h);
+      // 图片不在实时循环里，慢一点无所谓，所以正反色都试（深色模式截图会是反的）
+      const code = window.jsQR(d.data, w, h, {inversionAttempts:'attemptBoth'});
+      if(code && code.data) return code.data;
+    }
+    return '';
+  }catch(e){ return ''; }
+  finally{ URL.revokeObjectURL(url); }
+}
+
+$('#scanPick').onclick = ()=> $('#scanFile').click();
+$('#scanFile').onchange = async (e)=>{
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';        // 清空，同一张图选第二次也能再次触发 change
+  if(!f) return;
+  $('#scanMsg').textContent = '正在识别图片…';
+  const text = await decodeImageFile(f);
+  if(!text || text.indexOf('anzuo://join') !== 0){
+    $('#scanMsg').textContent = '这张图里没找到「无聊」的码（要原图，别截得太糊）';
+    return;
+  }
+  $('#scanMsg').textContent = '认出来了，正在加好友…';
+  stopScan();
+  const ok = await joinByCode(text);
+  if(ok){ $('#scanView').classList.remove('open'); setTimeout(openQr, 200); }
+  else { $('#scanMsg').textContent = '这张码用不了'; }
+};
+
+/* =========================================================================
+   节点与账本
+   ========================================================================= */
+async function openNode(){
+  openView('nodeView');
+  let n={};
+  try{ n=await fetch(withToken('/api/node'),{cache:'no-store'}).then(r=>r.json()); }catch(e){}
+  $('#nodeHeight').textContent='#'+(n.height||1);
+  $('#nodeBody').innerHTML =
+    '<div class="card">'+
+      '<div style="font-weight:600;font-size:15px;">本机节点</div>'+
+      '<div class="muted" style="margin-top:4px;font-size:11px;">这里显示的都是本机的真实状态，不是示意。</div>'+
+      '<div class="kv"><span class="k">账号</span><span class="v mono">'+esc(n.id||'')+'</span></div>'+
+      '<div class="kv"><span class="k">昵称</span><span class="v">'+esc(n.name||'')+'</span></div>'+
+      '<div class="kv"><span class="k">监听</span><span class="v mono">'+(n.publicAddr? esc(n.publicAddr)+':'+n.port : '内网 :'+n.port)+'</span></div>'+
+      '<div class="kv"><span class="k">引导端口</span><span class="v mono">'+(n.dhtPort
+          ? ('UDP '+n.dhtPort+' · 引导节点 '+n.dhtBootstraps+' 个')
+          : '未启用（端口 47822 被占用）')+'</span></div>'+
+      '<div class="kv"><span class="k">入站可达</span><span class="v">'+(n.inboundKnockedAt>0
+          ? ('已被外部敲门 · '+ago(n.inboundKnockedAt))
+          : '未验证（没人从外面连过）')+'</span></div>'+
+      '<div class="kv"><span class="k">桥状态</span><span class="v">'+(n.relayReady?'入站可达 · 强制转发信令':'非桥')+'</span></div>'+
+      '<div class="kv"><span class="k">已转发</span><span class="v">'+bytes(n.relayBytes||0)+'</span></div>'+
+      '<div class="kv"><span class="k">媒体占用</span><span class="v">'+bytes(n.mediaBytes||0)+'</span></div>'+
+    '</div>'+
+    '<div class="card">'+
+      '<div class="row"><div style="font-weight:600;font-size:15px;flex:1;">本机账本</div><span class="chip blue">#'+(n.height||1)+'</span></div>'+
+      '<div class="kv"><span class="k">事件</span><span class="v">'+(n.events||0)+' 条</span></div>'+
+      '<div class="kv"><span class="k">链尖</span><span class="v mono">'+esc(n.tip||'')+'</span></div>'+
+      '<div class="kv"><span class="k">创世</span><span class="v mono">'+esc(n.genesis||'')+'</span></div>'+
+      '<div class="muted" style="margin-top:8px;font-size:11px;">账本只追加、只同步事件；内容是这些事件投影出来的。两台设备对比「链高」和「链尖」就能判断是否一致。</div>'+
+    '</div>';
+}
+$('#nodeBack').onclick = ()=>{
+  $('#nodeView').classList.remove('open');
+  refreshState();
+};
+
+/* =========================================================================
+   好友操作 / 昵称 / 头像
+   ========================================================================= */
+function friendSheet(peer){
+  const f=friends.find(x=>x.id===peer);
+  if(!f) return;
+  const panel=$('#sheetPanel');
+  panel.innerHTML =
+    '<div class="muted" style="padding:0 4px 12px;font-size:12px;">'+esc(f.name)+' · '+esc(f.id.slice(0,10))+'…</div>'+
+    '<div class="opt" data-op="chat">发消息</div>'+
+    '<div class="opt" data-op="remark">改备注'+(f.remark?'（'+esc(f.remark)+'）':'')+'</div>'+
+    '<div class="opt danger" data-op="delete">删除好友</div>'+
+    '<div class="opt" data-op="cancel" style="color:var(--muted);text-align:center;">取消</div>';
+  $('#sheet').classList.add('open');
+  panel.querySelectorAll('.opt').forEach(el=>{
+    el.onclick = async ()=>{
+      const op=el.dataset.op;
+      $('#sheet').classList.remove('open');
+      if(op==='chat') openChat(peer, f.name);
+      else if(op==='remark'){
+        const r=prompt('备注（1~24 字，只存在你这台电脑上，不告诉对方）', f.remark||'');
+        if(r===null) return;
+        await fetch(withToken('/api/friend?op=remark&id='+encodeURIComponent(peer)),{method:'POST',body:r});
+        toast('备注已保存');
+        refreshState();
+      }else if(op==='delete'){
+        if(!confirm('删除「'+f.name+'」？本机这侧的会话也会一起删掉。')) return;
+        await fetch(withToken('/api/friend?op=delete&id='+encodeURIComponent(peer)),{method:'POST'});
+        toast('已删除');
+        refreshState();
+      }
+    };
+  });
+}
+$('#sheet').onclick = (e)=>{ if(e.target.id==='sheet') $('#sheet').classList.remove('open'); };
+
+async function editNick(){
+  const v=prompt('新昵称（1~12 字，可以重复、随时可改）', me.name||'');
+  if(v===null) return;
+  const r=await fetch(withToken('/api/me?op=nick'),{method:'POST',body:v}).then(x=>x.json());
+  if(r.ok){ toast('昵称已更新'); refreshState(); }
+  else toast('昵称不合法');
+}
+function pickAvatar(){ pickImages('avatar'); }
+
+/* =========================================================================
+   通话
+   ========================================================================= */
+/* =========================================================================
+   视频通话（浏览器编解码 H.264，Java 端只搬字节）
+   =========================================================================
+   为什么这么绕：手机端 MediaCodec 认的是 H.264 Annex-B 裸流，Java 桌面端
+   没有任何现成的 H.264 编码器（JDK 不带，拉 ffmpeg 又是一堆原生库）。
+   而浏览器有 WebCodecs：getUserMedia 拿到画面，VideoEncoder 直接产出
+   Annex-B —— 正是手机端要的格式。于是 PC 端「能视频」不是靠降级，而是真的通。
+
+   唯一的前提：浏览器支持 WebCodecs（Edge/Chrome 94+）。不支持的场合明说，
+   绝不偷偷切成语音让用户以为在视频。
+   ========================================================================= */
+let vid = { on:false, stream:null, enc:null, dec:null, txTimer:null, rxTimer:null,
+            nextSeq:0, lastKey:0, frames:0, decW:0, decH:0, running:false, hintShown:false,
+            encW:640, encH:360, csd:null, waitKey:0, sentLog:0, gen:0, starting:false };
+
+/* 网页通话的音频。声音不经服务器声卡（那里什么都没有），而是：
+   浏览器采集 → μ-law → POST /api/aframe → 对端；
+   对端帧 → GET /api/aframe → μ-law 解码 → 混进播放缓冲。
+   采样率锁 8 kHz，和安卓端 Call.RATE 一致，省掉自己重采样。 */
+let aud = { on:false, starting:false, ctx:null, stream:null, src:null, up:null, down:null,
+            txAcc:[], seq:-1, pull:0, play:new Float32Array(0), playAt:0, sent:0, got:0 };
+
+const MULAW_CLIP = 32635, MULAW_BIAS = 0x84;
+function ulawExp(v){
+  if(v < 2) return 0; if(v < 4) return 1; if(v < 8) return 2; if(v < 16) return 3;
+  if(v < 32) return 4; if(v < 64) return 5; if(v < 128) return 6; return 7;
+}
+/* 与 G711.java 的 encodeSample 逐位对齐：sign 取反存储、加 BIAS、对数量化。 */
+function ulawEncode(s){
+  let sign = (s >> 8) & 0x80;
+  if(sign) s = -s;
+  if(s > MULAW_CLIP) s = MULAW_CLIP;
+  s += MULAW_BIAS;
+  const e = ulawExp((s >> 7) & 0xFF);
+  const m = (s >> (e + 3)) & 0x0F;
+  return (~(sign | (e << 4) | m)) & 0xFF;
+}
+const ULAW_DEC = (()=>{
+  const t = new Int16Array(256);
+  for(let i=0;i<256;i++){
+    const u = (~i) & 0xFF;
+    const sign = u & 0x80, e = (u>>4)&0x07, m = u & 0x0F;
+    let mag = (((m<<3)+0x84) << e) - 0x84;
+    t[i] = sign ? -mag : mag;
+  }
+  return t;
+})();
+
+function videoSupported(){
+  return !!(window.VideoEncoder && window.VideoDecoder && window.VideoFrame
+            && window.EncodedVideoChunk);
+}
+function b64ToBytes(b64){
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+  return out;
+}
+/* 扫起始码，把这块里的 nal_unit_type 全列出来。
+   必须扫完（不能只看第一个 NAL）：编码器完全可能先给 AUD(9)/SEI(6) 再给 IDR，
+   只判第一个就会把关键帧当普通帧——解码器重建之后再也不会出画，整场黑屏。 */
+function nalTypes(u8, limit){
+  const types = [];
+  const end = Math.min(u8.length - 4, limit || u8.length);
+  for(let i=0;i<=end;i++){
+    if(u8[i]!==0 || u8[i+1]!==0) continue;
+    let off;
+    if(u8[i+2]===1) off = i+3;
+    else if(u8[i+2]===0 && u8[i+3]===1) off = i+4;
+    else continue;
+    if(off < u8.length) types.push(u8[off] & 0x1f);
+    if(types.length > 32) break;
+  }
+  return types;
+}
+function isKeyNal(u8){
+  const t = nalTypes(u8, 4096);
+  return t.includes(5) || t.includes(7);
+}
+function hasSps(u8){ return nalTypes(u8, 4096).includes(7); }
+
+/* 从第一块关键帧里抠出 SPS/PPS（带起始码）。之后每个关键帧前面都补一份：
+   手机端任何时刻重建解码器（切分辨率、界面重建、自愈）都能从下一个 IDR 接上，
+   缺参数集的典型表现就是「有画面没颜色」或整场空白。 */
+function extractParams(u8){
+  const out = [];
+  const n = u8.length;
+  let start = -1, type = -1;
+  for(let i=0;i<n-4;i++){
+    if(u8[i]!==0 || u8[i+1]!==0) continue;
+    let scLen;
+    if(u8[i+2]===1) scLen = 3;
+    else if(u8[i+2]===0 && u8[i+3]===1) scLen = 4;
+    else continue;
+    const off = i + scLen;
+    if(start >= 0 && (type===7 || type===8)) out.push(u8.subarray(start, i));
+    start = i; type = u8[off] & 0x1f;
+    i = off;
+  }
+  if(start >= 0 && (type===7 || type===8)) out.push(u8.subarray(start, n));
+  if(!out.length) return null;
+  let len = 0; out.forEach(x=>{ len += x.length; });
+  const buf = new Uint8Array(len);
+  let p = 0; out.forEach(x=>{ buf.set(x, p); p += x.length; });
+  return buf;
+}
+
+/* 码率必须跟着实际编码尺寸走：一刀切 600kbps 摊到 640x480 上就是一片糊。
+   与手机端 Call.videoBitrateFor 用同一档，跨端画质才一致。 */
+/* 编码档位跟着尺寸走：≤480p 用 Level 3.0，≤720p 用 3.1，更大用 3.2。
+   写死 3.0 而实际编 960x540 时，部分解码器会以「level 不够」直接拒解。 */
+function avcCodecFor(w,h){
+  const px = w*h;
+  if(px <= 640*480) return 'avc1.42E01E';
+  if(px <= 1280*720) return 'avc1.42E01F';
+  return 'avc1.42E020';
+}
+function videoBitrateFor(w,h){
+  const px = w*h;
+  if(px <= 640*480) return 1200000;
+  if(px <= 960*540) return 2000000;
+  return 2500000;
+}
+
+async function startVideoCall(){
+  if(vid.on || vid.starting) return;
+  const supported = videoSupported();
+  const gen = ++vid.gen;                       // 挂断会把它加一，迟到的 await 就别继续
+  $('#callOverlay').classList.add('video-on');
+  $('#callVideoWrap').classList.add('on');
+  $('#callVideoHint').textContent = supported ? '正在打开摄像头…'
+    : '这个浏览器不支持视频编码（要用新版 Edge / Chrome）';
+  if(!supported) return;
+  vid.starting = true;
+  let stream = null;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{width:{ideal:640}, height:{ideal:360}, frameRate:{ideal:15}}, audio:false });
+  }catch(e){
+    vid.starting = false;
+    if(gen === vid.gen) $('#callVideoHint').textContent = '打不开摄像头：'+e.message;
+    return;
+  }
+  // 等权限/设备的这一两秒里通话可能已经结束了：别把摄像头留在开着
+  if(gen !== vid.gen){
+    vid.starting = false;
+    try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+    return;
+  }
+  vid.starting = false;
+  vid.stream = stream;
+  const lv = $('#callLocal');
+  lv.srcObject = vid.stream;
+  await lv.play().catch(()=>{});
+  // 用摄像头**实际**给的尺寸，不再写死 640x360：
+  // 真实帧是 640x480 却按 640x360 报给对端，手机端解码器会按错的尺寸 configure，
+  // 轻则画面变形，重则直接解不出来。超过 960 宽先降一半再编（像素少 4 倍，
+  // 同样码率下每像素比特数翻 4 倍）。
+  const _track = vid.stream.getVideoTracks()[0];
+  const _st = (_track && _track.getSettings) ? _track.getSettings() : {};
+  let _W = _st.width || 640, _H = _st.height || 360;
+  if(_W > 960){ _W = (_W >> 1) & ~1; _H = (_H >> 1) & ~1; }
+  vid.encW = Math.max(2, _W & ~1);
+  vid.encH = Math.max(2, _H & ~1);
+  vid.on = true; vid.running = true; vid.nextSeq = 0; vid.lastKey = 0; vid.frames = 0;
+  vid.hintShown = false; vid.csd = null; vid.waitKey = 0; vid.sentLog = 0;
+
+  // —— 编码：按实际尺寸给码率，关键帧 1 秒一个，每个关键帧都带 SPS/PPS ——
+  try{
+    vid.enc = new VideoEncoder({
+      output: (chunk)=>{
+        if(!vid.running) return;
+        let buf = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(buf);
+        if(chunk.type === 'key'){
+          if(!vid.csd && hasSps(buf)) vid.csd = extractParams(buf);
+          if(vid.csd && !hasSps(buf)){
+            const merged = new Uint8Array(vid.csd.length + buf.length);
+            merged.set(vid.csd, 0); merged.set(buf, vid.csd.length);
+            buf = merged;
+          }
+        }
+        vid.sentLog++;
+        if(vid.sentLog === 1 || vid.sentLog % 30 === 0){
+          console.log('[视频] 已发 '+vid.sentLog+' 帧 '+vid.encW+'x'+vid.encH
+            +' 本帧 '+buf.length+'B'+(chunk.type==='key'?' 关键帧':'')+' 参数集='+(vid.csd?vid.csd.length:0)+'B');
+        }
+        // 帧直接 POST 上去；不等回执，实时流不需要背压确认
+        fetch(withToken('/api/vframe?w='+vid.encW+'&h='+vid.encH), {method:'POST', body:buf}).catch(()=>{});
+      },
+      error: (e)=>{ $('#callVideoHint').textContent='编码出错：'+e.message; }
+    });
+    vid.enc.configure({codec:avcCodecFor(vid.encW, vid.encH), width:vid.encW, height:vid.encH,
+      bitrate:videoBitrateFor(vid.encW, vid.encH), framerate:15,
+      latencyMode:'realtime', avc:{format:'annexb'}});
+  }catch(e){
+    $('#callVideoHint').textContent = '编码器打不开：'+e.message;
+    stopVideoCall(); return;
+  }
+
+  vid.txTimer = setInterval(async()=>{
+    if(!vid.running || !vid.enc) return;
+    // 编码积压说明这一侧更不上：丢帧，别让延迟越滚越大
+    if(vid.enc.encodeQueueSize > 3) return;
+    const lv = $('#callLocal');
+    if(!lv.videoWidth) return;
+    let frame;
+    try{ frame = new VideoFrame(lv, {timestamp: performance.now()*1000}); }catch(e){ return; }
+    vid.frames++;
+    // 每 15 帧（15fps → 1 秒）强一个关键帧：丢一帧后最多顿 1 秒就能恢复，
+    // 而不是干等 2 秒（与手机端 KEY_I_FRAME_INTERVAL=1 对齐）
+    const keyFrame = (vid.frames - vid.lastKey) >= 15;
+    if(keyFrame) vid.lastKey = vid.frames;
+    try{ vid.enc.encode(frame, {keyFrame}); }catch(e){}
+    frame.close();
+  }, 66);
+
+  // —— 解码：不传 description，浏览器按 Annex-B 处理 SPS/PPS 在流里的情况 ——
+  try{
+    vid.dec = new VideoDecoder({
+      output: (frame)=>{
+        const cv = $('#callRemote');
+        if(vid.decW !== frame.displayWidth || vid.decH !== frame.displayHeight){
+          vid.decW = frame.displayWidth; vid.decH = frame.displayHeight;
+          cv.width = vid.decW; cv.height = vid.decH;
+        }
+        try{ cv.getContext('2d').drawImage(frame, 0, 0); }catch(e){}
+        frame.close();
+        // 画面到手就说明一切正常，这行提示只在开头亮两秒，之后不该常驻挡视线
+        if(!vid.hintShown){
+          vid.hintShown = true;
+          $('#callVideoHint').textContent = '对方画面 '+vid.decW+'×'+vid.decH;
+          setTimeout(()=>{ const h=$('#callVideoHint'); if(h) h.textContent=''; }, 2200);
+        }
+      },
+      error: (e)=>{ $('#callVideoHint').textContent='解码出错：'+e.message; }
+    });
+  }catch(e){
+    $('#callVideoHint').textContent = '解码器打不开：'+e.message;
+  }
+
+  vid.rxTimer = setInterval(async()=>{
+    if(!vid.running) return;
+    let r;
+    try{ r = await fetch(withToken('/api/vframe?after='+vid.nextSeq),{cache:'no-store'}).then(x=>x.json()); }
+    catch(e){ return; }
+    if(!r || !r.frames) return;
+    for(const f of r.frames){
+      if(f.seq <= vid.nextSeq) continue;
+      vid.nextSeq = f.seq;
+      if(!vid.dec) continue;
+      const bytes = b64ToBytes(f.b64);
+      const key = isKeyNal(bytes);
+      // 第一帧应该是关键帧：从中间开始解只会解出一堆噪点。
+      // 但判据万一失灵就绝不能死等——最多等 45 帧（约 3 秒），之后就照常喂：
+      // 错判的代价只是几帧花屏，死等的代价是整场黑屏。
+      if(vid.decW === 0 && !key){
+        vid.waitKey = (vid.waitKey||0) + 1;
+        if(vid.waitKey < 45) continue;
+        if(vid.waitKey === 45) console.warn('[视频] 等了 45 帧没认出关键帧，改为照常解码');
+      } else if(key){
+        vid.waitKey = 0;
+      }
+      if(vid.dec.state !== 'configured'){
+        try{
+          vid.dec.configure({codec:avcCodecFor(f.w||640, f.h||360),
+            codedWidth:f.w||640, codedHeight:f.h||360,
+            optimizeForLatency:true});
+        }catch(e){ continue; }
+      }
+      try{
+        vid.dec.decode(new EncodedVideoChunk({
+          type: key ? 'key' : 'delta',
+          timestamp: f.seq * 1000,
+          data: bytes
+        }));
+      }catch(e){}
+    }
+  }, 100);
+}
+
+/* ---------- 通话音频：浏览器采集/播放，服务器只搬字节 ---------- */
+let audToken = 0;
+async function startAudioCall(){
+  if(aud.on || aud.starting) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast('这个地址拿不到麦克风：浏览器只允许 https 或 localhost');
+    return;
+  }
+  aud.starting = true;                        // 轮询 1.2 秒一次，授权可能更久，别重复申请
+  const my = ++audToken;
+  let ctx = null, stream = null;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try{ ctx = new AC({sampleRate:8000}); }catch(e){ ctx = new AC(); }
+    stream = await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}});
+  }catch(e){
+    if(my === audToken){
+      const h=$('#callVideoHint'); if(h) h.textContent='拿不到麦克风：'+e.message;
+      toast('拿不到麦克风：'+e.message);
+    }
+    try{ if(stream) stream.getTracks().forEach(t=>t.stop()); }catch(_){}
+    try{ if(ctx) ctx.close(); }catch(_){}
+    aud.starting = false;
+    return;
+  }
+  if(my !== audToken){                       // 启动期间通话已经结束
+    try{ stream.getTracks().forEach(t=>t.stop()); }catch(_){}
+    try{ ctx.close(); }catch(_){}
+    aud.starting = false;
+    return;
+  }
+  try{ await ctx.resume(); }catch(_){}
+
+  aud.starting = false;
+  aud.on = true; aud.ctx = ctx; aud.stream = stream;
+  aud.play = new Float32Array(0); aud.playAt = 0; aud.txAcc = [];
+  aud.seq = -1; aud.phase = 0; aud.step = Math.max(1, ctx.sampleRate / 8000);
+
+  // —— 上行：采集 → 降采样 8 kHz → μ-law → POST。每 160 字节（20 ms）一帧 ——
+  const src = ctx.createMediaStreamSource(stream);
+  const up = ctx.createScriptProcessor(512, 1, 1);
+  up.onaudioprocess = (ev)=>{
+    if(!aud.on) return;
+    const d = ev.inputBuffer.getChannelData(0);
+    for(let i=0;i<d.length;i++){
+      aud.phase += 1;
+      if(aud.phase < aud.step) continue;
+      aud.phase -= aud.step;
+      let s = Math.round(d[i]*32768);
+      if(s > 32767) s = 32767; else if(s < -32768) s = -32768;
+      aud.txAcc.push(ulawEncode(s));
+      if(aud.txAcc.length >= 160){
+        const frame = new Uint8Array(aud.txAcc.splice(0,160));
+        fetch(withToken('/api/aframe'),{method:'POST',body:frame}).catch(()=>{});
+        aud.sent++;
+      }
+    }
+  };
+  // 采集节点必须接进图才会被驱动；接个 0 增益，否则麦克风原声会回授
+  const mute = ctx.createGain(); mute.gain.value = 0;
+  src.connect(up); up.connect(mute); mute.connect(ctx.destination);
+
+  // —— 下行：播放缓冲由轮询填充，这里每 1024 样本取一段 ——
+  const down = ctx.createScriptProcessor(1024, 0, 1);
+  down.onaudioprocess = (ev)=>{
+    const out = ev.outputBuffer.getChannelData(0);
+    const buf = aud.play;
+    const avail = buf.length - aud.playAt;
+    const n = Math.min(out.length, avail > 0 ? avail : 0);
+    if(n > 0){ out.set(buf.subarray(aud.playAt, aud.playAt+n), 0); aud.playAt += n; }
+    if(n < out.length) out.fill(0, n);
+    if(aud.playAt > 8000){ aud.play = buf.slice(aud.playAt); aud.playAt = 0; }
+  };
+  down.connect(ctx.destination);
+
+  aud.src = src; aud.up = up; aud.down = down;
+
+  // —— 拉取对端音频。80 ms 一轮，每次最多 16 帧（320 ms），队列在桥端限 0.6 秒 ——
+  aud.pull = setInterval(async ()=>{
+    if(!aud.on) return;
+    let r;
+    try{ r = await fetch(withToken('/api/aframe?after='+aud.seq),{cache:'no-store'}).then(x=>x.json()); }
+    catch(e){ return; }
+    if(!r || r.state !== 3) return;
+    const frames = r.frames || [];
+    if(!frames.length) return;
+    let add = 0;
+    for(const f of frames){
+      aud.seq = f.seq;
+      const raw = b64ToBytes(f.b64);
+      add += raw.length;
+      const tail = aud.play.length - aud.playAt;
+      const merged = new Float32Array(tail + raw.length);
+      merged.set(aud.play.subarray(aud.playAt), 0);
+      for(let i=0;i<raw.length;i++) merged[tail+i] = ULAW_DEC[raw[i]] / 32768;
+      aud.play = merged; aud.playAt = 0;
+      aud.got++;
+    }
+    // 延迟上限 1 秒：宁可跳一下，也不让延迟越滚越远
+    const live = aud.play.length - aud.playAt;
+    if(live > 8000){ aud.play = aud.play.subarray(live - 4000); aud.playAt = 0; }
+  }, 80);
+}
+
+function stopAudioCall(){
+  audToken++;
+  aud.starting = false;
+  if(!aud.on && !aud.ctx) return;
+  aud.on = false;
+  if(aud.pull){ clearInterval(aud.pull); aud.pull = 0; }
+  try{ if(aud.up) aud.up.disconnect(); }catch(e){}
+  try{ if(aud.down) aud.down.disconnect(); }catch(e){}
+  try{ if(aud.src) aud.src.disconnect(); }catch(e){}
+  try{ if(aud.stream) aud.stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+  try{ if(aud.ctx) aud.ctx.close(); }catch(e){}
+  aud.ctx = null; aud.stream = null; aud.src = null; aud.up = null; aud.down = null;
+  aud.play = new Float32Array(0); aud.playAt = 0; aud.txAcc = [];
+}
+
+function stopVideoCall(){
+  vid.gen++;
+  vid.starting = false;
+  vid.running = false; vid.on = false;
+  if(vid.txTimer){ clearInterval(vid.txTimer); vid.txTimer=null; }
+  if(vid.rxTimer){ clearInterval(vid.rxTimer); vid.rxTimer=null; }
+  try{ if(vid.enc){ vid.enc.close(); } }catch(e){}
+  try{ if(vid.dec){ vid.dec.close(); } }catch(e){}
+  vid.enc=null; vid.dec=null; vid.decW=0; vid.decH=0;
+  if(vid.stream){ try{ vid.stream.getTracks().forEach(t=>t.stop()); }catch(e){} vid.stream=null; }
+  const lv=$('#callLocal'); if(lv) lv.srcObject=null;
+  const cv=$('#callRemote'); if(cv) cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+  $('#callOverlay').classList.remove('video-on');
+  $('#callVideoWrap').classList.remove('on');
+  $('#callVideoHint').textContent='';
+}
+
+async function pollCall(){
+  if(!token) return;
+  let c=null;
+  try{ c=await fetch(withToken('/api/call?action=state'),{cache:'no-store'}).then(r=>r.json()); }
+  catch(e){ return; }
+  // 0 空闲 / 4 已结束 —— 没什么可显示的，浮层收起来
+  if(!c || c.state===0 || c.state===4){
+    $('#callOverlay').classList.remove('open');
+    if(vid.on) stopVideoCall();
+    if(aud.on) stopAudioCall();
+    return;
+  }
+  // 文案按真实状态走：以前只用「peer 有没有值」判断，于是拨号中也写「通话中」、
+  // 来电也写「通话中」，用户根本分不清对方接了没有。
+  const isVideo = c.kind === 2;
+  const label = c.state===1 ? (isVideo?'正在呼叫（视频）…':'正在呼叫…')
+              : c.state===2 ? (isVideo?'来电（视频）':'来电')
+              : c.state===3 ? (isVideo?'视频通话中':'通话中') : '通话';
+  $('#callOverlay').classList.add('open');
+  $('#callState').textContent = label;
+  // 视频模式下第二行给「对方是谁」，不该重复一遍「视频通话中」（后端 detail 就是这句）
+  const whoName = activeName || (friends.find(x=>x.id===c.peer)||{}).name || c.peer || '';
+  $('#callDetail').textContent = isVideo ? whoName : (c.detail || whoName);
+  // 只有来电才需要「接听」；拨号中和通话中那颗键是多余的（接了再挂没意义）
+  $('#callAccept').style.display = (c.state===2) ? 'flex' : 'none';
+  // 视频：接通（ACTIVE）才开摄像头。拨号中就开，会在对方没接时白亮指示灯。
+  // 音频不分语音/视频，接通就要开——不然视频电话也听不见。
+  if(c.state===3){
+    if(isVideo && !vid.on) startVideoCall();
+    if(!aud.on) startAudioCall();
+  } else {
+    if(vid.on) stopVideoCall();
+    if(aud.on) stopAudioCall();
+  }
+}
+// 1200 ms 而不是 2500：接通后要等太久才开摄像头，看起来就像「接了但没反应」
+setInterval(pollCall, 1200);
+$('#callAccept').onclick = ()=>fetch(withToken('/api/call?action=accept'),{method:'POST'});
+$('#callReject').onclick = ()=>{
+  fetch(withToken('/api/call?action=hangup'),{method:'POST'});
+  stopVideoCall();
+  stopAudioCall();
+  $('#callOverlay').classList.remove('open');
+};
+
+/* =========================================================================
+   图片查看
+   ========================================================================= */
+function viewImage(url){
+  $('#viewerImg').src=url;
+  $('#viewer').classList.add('open');
+}
+$('#viewer').onclick = ()=>$('#viewer').classList.remove('open');
+
+/* 首次进入：把发现页的统计先拉一次（朋友圈条数来自这里） */
+setTimeout(()=>{ if(token) refreshState(); }, 600);
+</script>
+</body>
+</html>

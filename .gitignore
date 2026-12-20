@@ -1,0 +1,28 @@
+# ---- 构建产物 ----
+build/
+out/
+build-chk/
+build-test/
+*.class
+*.apk
+*.idsig
+*.jar
+!lib/*.jar
+*.log
+
+# ---- 本机密钥与运行数据（绝不入库）----
+anzuo.keystore
+*.keystore
+.pcnode-data/
+phrase.txt
+bootstrap.txt
+
+# ---- 编辑器 / 系统 ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ---- 本地工具链（JDK / Android SDK 放这里，体积大）----
+tools/
